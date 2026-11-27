@@ -20,6 +20,9 @@
   <!-- Tailwind CSS -->
   <script src="https://cdn.tailwindcss.com"></script>
 
+  <!-- Supabase JS Client (CDN) -->
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+
   <style>
     /* Native iOS System Typography & Touch Behavior */
     :root {
@@ -134,11 +137,10 @@
           <span>Clone Plan</span>
         </button>
 
-        <!-- Install / Settings Button -->
-        <button onclick="openSettingsSheet()" class="w-8 h-8 rounded-full bg-black/5 active:bg-black/10 text-slate-700 flex items-center justify-center transition" aria-label="Install and Settings">
-          <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
-            <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12" />
-          </svg>
+        <!-- Compact Sync Status Pill (Opens Cloud Sync & Settings Sheet) -->
+        <button id="btn-sync-status" onclick="openSettingsSheet()" class="px-2.5 py-1.5 rounded-full bg-black/5 active:bg-black/10 text-slate-600 text-[11px] font-semibold flex items-center gap-1.5 transition" aria-label="Cloud Sync and Settings">
+          <span id="sync-status-dot" class="w-2 h-2 rounded-full bg-slate-400"></span>
+          <span id="sync-status-text">Local</span>
         </button>
       </div>
     </div>
@@ -194,9 +196,9 @@
         <!-- Rendered dynamically based on split / planned / actual mode -->
       </div>
 
-      <!-- Scrollable 6 AM – 11 PM Grid -->
+      <!-- Scrollable 24-Hour Grid (Auto-scrolls to 7 AM) -->
       <div id="timeline-scroll" class="flex-1 overflow-y-auto ios-scroll no-scrollbar bg-white relative">
-        <div id="timeline-grid-inner" class="grid relative" style="height: 1080px;">
+        <div id="timeline-grid-inner" class="grid relative" style="height: 1440px;">
           <!-- Hour Ruler -->
           <div id="hour-ruler" class="border-r border-black/10 bg-[#FAFAFC] relative select-none"></div>
 
@@ -469,29 +471,30 @@
         <div class="flex items-center justify-between">
           <span class="w-12"></span>
           <h3 class="text-[16px] font-bold text-black">Assign to Block</h3>
-          <button type="button" onclick="closeAssignSheet()" class="text-[15px] text-[#007AFF] font-semibold">Done</button>
-        </div>
-      </div>
-      <div class="p-4 overflow-y-auto ios-scroll space-y-3 safe-bottom">
-        <p id="assign-task-name" class="text-[13px] font-medium text-slate-500 px-1"></p>
-        <div id="assign-blocks-list" class="space-y-2"></div>
-      </div>
-    </div>
-  </div>
-
-  <!-- ==================== SLIDE-UP SHEET 3: INSTALL ON iPHONE & SETTINGS ==================== -->
+  <!-- ==================== SLIDE-UP SHEET 3: CLOUD SYNC, INSTALL & SETTINGS ==================== -->
   <div id="settings-sheet" class="hidden fixed inset-0 z-50 flex items-end justify-center bg-black/40 sheet-backdrop" onclick="closeSettingsSheet()">
-    <div class="sheet-panel w-full max-w-[540px] bg-[#F2F2F7] rounded-t-[24px] max-h-[85dvh] flex flex-col overflow-hidden shadow-2xl" onclick="event.stopPropagation()">
+    <div class="sheet-panel w-full max-w-[540px] bg-[#F2F2F7] rounded-t-[24px] max-h-[88dvh] flex flex-col overflow-hidden shadow-2xl" onclick="event.stopPropagation()">
       <div class="bg-white px-4 pt-2.5 pb-3 border-b border-black/10 shrink-0">
         <div class="w-9 h-1 rounded-full bg-black/15 mx-auto mb-2.5"></div>
         <div class="flex items-center justify-between">
           <span class="w-12"></span>
-          <h3 class="text-[16px] font-bold text-black">Install &amp; Data</h3>
+          <h3 class="text-[16px] font-bold text-black">Cloud Sync &amp; Settings</h3>
           <button type="button" onclick="closeSettingsSheet()" class="text-[15px] text-[#007AFF] font-semibold">Done</button>
         </div>
       </div>
 
       <div class="p-4 overflow-y-auto ios-scroll space-y-4 safe-bottom">
+        <!-- Cloud Sync Card (Supabase Auth & Realtime) -->
+        <div class="bg-white rounded-2xl p-4 space-y-3 border border-black/[0.04]">
+          <div class="flex items-center justify-between">
+            <div class="text-[12px] font-semibold uppercase tracking-wider text-slate-400">Automatic Cloud Sync</div>
+            <span id="sheet-sync-pill" class="text-[11px] font-semibold px-2 py-0.5 rounded-full bg-slate-100 text-slate-500">Local Only</span>
+          </div>
+
+          <!-- Dynamic Auth / Setup Body -->
+          <div id="cloud-sync-body" class="space-y-3"></div>
+        </div>
+
         <!-- 3-Step Install on iPhone Guide -->
         <div class="bg-white rounded-2xl p-4 space-y-3 border border-black/[0.04]">
           <div class="flex items-center gap-2.5">
@@ -551,11 +554,18 @@
   <!-- ==================== APPLICATION SCRIPT ==================== -->
   <script>
     /*************************************************************************
+     * 0. SUPABASE CONFIGURATION (Replace with your project credentials)
+     *************************************************************************/
+    const SUPABASE_URL = 'YOUR_SUPABASE_URL';
+    const SUPABASE_ANON_KEY = 'YOUR_SUPABASE_ANON_KEY';
+    const CREDS_STORAGE_KEY = 'intentflow_supabase_creds_v1';
+
+    /*************************************************************************
      * 1. CONSTANTS & iOS COLOR SYSTEM
      *************************************************************************/
     const STORAGE_KEY = 'intentflow_ios_pwa_v1';
-    const START_HOUR = 6;   // 6 AM
-    const END_HOUR = 24;    // 11 PM slot ends at 12 AM (18 hours * 60px = 1080px)
+    const START_HOUR = 0;   // 12 AM (Full 24-hour grid)
+    const END_HOUR = 24;    // 11 PM slot ends at 12 AM (24 hours * 60px = 1440px)
     const HOUR_HEIGHT = 60;
 
     const CATEGORIES = {
@@ -563,41 +573,41 @@
         id: 'lifeManagement',
         name: 'Life Management',
         short: 'Life Mgmt',
-        color: '#007AFF',
-        softBg: 'rgba(0, 122, 255, 0.11)',
-        text: '#0056B3'
+        color: '#3B82F6',
+        softBg: 'rgba(59, 130, 246, 0.12)',
+        text: '#1D4ED8'
       },
       reflection: {
         id: 'reflection',
         name: 'Reflection',
         short: 'Reflection',
-        color: '#AF52DE',
-        softBg: 'rgba(175, 82, 222, 0.11)',
-        text: '#7E2EA8'
+        color: '#8B5CF6',
+        softBg: 'rgba(139, 92, 246, 0.12)',
+        text: '#6D28D9'
       },
       relationships: {
         id: 'relationships',
         name: 'Relationships',
         short: 'Relations',
-        color: '#34C759',
-        softBg: 'rgba(52, 199, 89, 0.12)',
-        text: '#1E8238'
+        color: '#10B981',
+        softBg: 'rgba(16, 185, 129, 0.12)',
+        text: '#047857'
       },
       downtime: {
         id: 'downtime',
         name: 'Downtime',
         short: 'Downtime',
-        color: '#30B0C7',
-        softBg: 'rgba(48, 176, 199, 0.12)',
-        text: '#1B7B8C'
+        color: '#14B8A6',
+        softBg: 'rgba(20, 184, 166, 0.12)',
+        text: '#0F766E'
       },
       unintentional: {
         id: 'unintentional',
         name: 'Unintentional Time',
         short: 'Unintentional',
-        color: '#FF3B30',
-        softBg: 'rgba(255, 59, 48, 0.11)',
-        text: '#C9231A'
+        color: '#EF4444',
+        softBg: 'rgba(239, 68, 68, 0.11)',
+        text: '#B91C1C'
       }
     };
     const CATEGORY_LIST = Object.values(CATEGORIES);
@@ -652,6 +662,7 @@
     }
 
     function formatHourLabel(h) {
+      if (h === 0) return '12 AM';
       if (h === 12) return '12 PM';
       if (h > 12) return `${h - 12} PM`;
       return `${h} AM`;
@@ -680,12 +691,25 @@
     let state = {
       blocks: [],
       tasks: [],
+      updatedAt: null,
       selectedDate: getTodayISO(),
       activeTab: 'timeline',        // 'timeline' | 'tasks' | 'insights'
       timelineMode: 'split',        // 'split' | 'planned' | 'actual'
       taskFilter: 'unscheduled',    // 'unscheduled' | 'scheduled' | 'completed'
       quickTaskCat: '',
       analyticsTimeframe: 'daily'   // 'daily' | 'weekly' | 'monthly'
+    };
+
+    let syncState = {
+      client: null,
+      user: null,
+      channel: null,
+      status: 'local',              // 'local' | 'synced' | 'syncing' | 'offline' | 'error'
+      lastSyncedAt: null,
+      authMode: 'signin',           // 'signin' | 'signup'
+      authMessage: '',
+      authError: '',
+      pushTimer: null
     };
 
     let sheetState = {
@@ -746,6 +770,7 @@
           if (Array.isArray(parsed.blocks) && Array.isArray(parsed.tasks)) {
             state.blocks = parsed.blocks;
             state.tasks = parsed.tasks;
+            state.updatedAt = parsed.updatedAt || new Date().toISOString();
             return;
           }
         }
@@ -755,7 +780,388 @@
       const sample = createSampleData();
       state.blocks = sample.blocks;
       state.tasks = sample.tasks;
-      saveState();
+      state.updatedAt = new Date().toISOString();
+      saveState({ skipCloud: true });
+    }
+
+    function saveState(options = {}) {
+      const { skipCloud = false, customUpdatedAt = null } = options;
+      state.updatedAt = customUpdatedAt || new Date().toISOString();
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify({
+          blocks: state.blocks,
+          tasks: state.tasks,
+          updatedAt: state.updatedAt
+        }));
+      } catch (e) {
+        console.warn('Failed to save state:', e);
+      }
+      if (!skipCloud && syncState.user) {
+        scheduleCloudPush();
+      }
+    }
+
+    /*************************************************************************
+     * 3B. SUPABASE AUTOMATIC CLOUD SYNC ENGINE
+     *************************************************************************/
+    function getSupabaseCredentials() {
+      const hasHardcoded =
+        SUPABASE_URL && SUPABASE_URL !== 'YOUR_SUPABASE_URL' &&
+        SUPABASE_ANON_KEY && SUPABASE_ANON_KEY !== 'YOUR_SUPABASE_ANON_KEY';
+
+      if (hasHardcoded) {
+        return { url: SUPABASE_URL.trim(), key: SUPABASE_ANON_KEY.trim(), source: 'code' };
+      }
+
+      try {
+        const saved = JSON.parse(localStorage.getItem(CREDS_STORAGE_KEY) || 'null');
+        if (saved && saved.url && saved.key) {
+          return { url: saved.url.trim(), key: saved.key.trim(), source: 'local' };
+        }
+      } catch (e) {
+        console.warn('Could not read saved Supabase creds:', e);
+      }
+      return null;
+    }
+
+    function setSyncStatus(status) {
+      syncState.status = status;
+      const dot = document.getElementById('sync-status-dot');
+      const text = document.getElementById('sync-status-text');
+      const sheetPill = document.getElementById('sheet-sync-pill');
+      if (!dot || !text) return;
+
+      const styles = {
+        local:   { dot: 'bg-slate-400', text: 'Local',      pill: 'bg-slate-100 text-slate-500',     label: 'Local Only' },
+        synced:  { dot: 'bg-[#10B981]', text: 'Synced',     pill: 'bg-[#10B981]/15 text-[#047857]',  label: 'Cloud Synced' },
+        syncing: { dot: 'bg-[#3B82F6] animate-pulse', text: 'Syncing...', pill: 'bg-[#3B82F6]/15 text-[#1D4ED8]', label: 'Syncing...' },
+        offline: { dot: 'bg-amber-500', text: 'Offline',    pill: 'bg-amber-500/15 text-amber-700',  label: 'Offline (Cached)' },
+        error:   { dot: 'bg-[#EF4444]', text: 'Sync Err',   pill: 'bg-[#EF4444]/15 text-[#B91C1C]',  label: 'Sync Error' }
+      };
+
+      const cfg = styles[status] || styles.local;
+      dot.className = `w-2 h-2 rounded-full ${cfg.dot}`;
+      text.textContent = cfg.text;
+      if (sheetPill) {
+        sheetPill.className = `text-[11px] font-semibold px-2 py-0.5 rounded-full ${cfg.pill}`;
+        sheetPill.textContent = cfg.label;
+      }
+    }
+
+    async function initSupabase() {
+      const creds = getSupabaseCredentials();
+      if (!creds || !window.supabase) {
+        syncState.client = null;
+        syncState.user = null;
+        setSyncStatus(navigator.onLine ? 'local' : 'offline');
+        renderCloudSyncUI();
+        return;
+      }
+
+      try {
+        syncState.client = window.supabase.createClient(creds.url, creds.key);
+        const { data: { session } } = await syncState.client.auth.getSession();
+
+        if (session && session.user) {
+          syncState.user = session.user;
+          subscribeRealtime();
+          await pullFromCloud();
+        } else {
+          syncState.user = null;
+          setSyncStatus(navigator.onLine ? 'local' : 'offline');
+        }
+
+        syncState.client.auth.onAuthStateChange(async (event, session) => {
+          if (session && session.user) {
+            const isNewLogin = !syncState.user || syncState.user.id !== session.user.id;
+            syncState.user = session.user;
+            if (isNewLogin) {
+              subscribeRealtime();
+              await pullFromCloud();
+            }
+          } else {
+            unsubscribeRealtime();
+            syncState.user = null;
+            setSyncStatus(navigator.onLine ? 'local' : 'offline');
+          }
+          renderCloudSyncUI();
+        });
+      } catch (err) {
+        console.error('Supabase init failed:', err);
+        setSyncStatus('error');
+      }
+      renderCloudSyncUI();
+    }
+
+    function saveCustomSupabaseCreds(e) {
+      e.preventDefault();
+      const url = document.getElementById('sb-url-input').value.trim();
+      const key = document.getElementById('sb-key-input').value.trim();
+      if (!url.startsWith('https://') || !key) {
+        showToast('Enter a valid https:// URL and Anon Key');
+        return;
+      }
+      localStorage.setItem(CREDS_STORAGE_KEY, JSON.stringify({ url, key }));
+      showToast('Supabase connected');
+      initSupabase();
+    }
+
+    function clearCustomSupabaseCreds() {
+      unsubscribeRealtime();
+      localStorage.removeItem(CREDS_STORAGE_KEY);
+      syncState.client = null;
+      syncState.user = null;
+      setSyncStatus('local');
+      renderCloudSyncUI();
+      showToast('Supabase keys removed');
+    }
+
+    async function handleAuthSubmit(e) {
+      e.preventDefault();
+      if (!syncState.client) return;
+      const email = document.getElementById('auth-email').value.trim();
+      const password = document.getElementById('auth-password').value;
+      syncState.authError = '';
+      syncState.authMessage = '';
+      renderCloudSyncUI();
+
+      try {
+        if (syncState.authMode === 'signup') {
+          const { data, error } = await syncState.client.auth.signUp({ email, password });
+          if (error) throw error;
+          if (data.session) {
+            showToast('Account created & signed in');
+          } else {
+            syncState.authMessage = 'Check your email to confirm your account, then sign in.';
+          }
+        } else {
+          const { error } = await syncState.client.auth.signInWithPassword({ email, password });
+          if (error) throw error;
+          showToast('Signed in — syncing...');
+        }
+      } catch (err) {
+        syncState.authError = err.message || 'Authentication failed.';
+      }
+      renderCloudSyncUI();
+    }
+
+    async function handleSignOut() {
+      if (!syncState.client) return;
+      unsubscribeRealtime();
+      await syncState.client.auth.signOut();
+      syncState.user = null;
+      syncState.lastSyncedAt = null;
+      setSyncStatus('local');
+      renderCloudSyncUI();
+      showToast('Signed out');
+    }
+
+    function scheduleCloudPush() {
+      if (!syncState.client || !syncState.user) return;
+      if (!navigator.onLine) {
+        setSyncStatus('offline');
+        return;
+      }
+      setSyncStatus('syncing');
+      clearTimeout(syncState.pushTimer);
+      syncState.pushTimer = setTimeout(() => {
+        pushToCloud();
+      }, 800);
+    }
+
+    async function pushToCloud() {
+      if (!syncState.client || !syncState.user) return;
+      if (!navigator.onLine) {
+        setSyncStatus('offline');
+        return;
+      }
+      setSyncStatus('syncing');
+      try {
+        const nowIso = state.updatedAt || new Date().toISOString();
+        const { error } = await syncState.client
+          .from('intentflow_data')
+          .upsert({
+            user_id: syncState.user.id,
+            payload: { blocks: state.blocks, tasks: state.tasks },
+            updated_at: nowIso
+          }, { onConflict: 'user_id' });
+
+        if (error) throw error;
+        syncState.lastSyncedAt = new Date();
+        setSyncStatus('synced');
+        renderCloudSyncUI();
+      } catch (err) {
+        console.error('Cloud push failed:', err);
+        setSyncStatus('error');
+      }
+    }
+
+    async function pullFromCloud(isManual = false) {
+      if (!syncState.client || !syncState.user) return;
+      if (!navigator.onLine) {
+        setSyncStatus('offline');
+        return;
+      }
+      setSyncStatus('syncing');
+      try {
+        const { data, error } = await syncState.client
+          .from('intentflow_data')
+          .select('payload, updated_at')
+          .eq('user_id', syncState.user.id)
+          .maybeSingle();
+
+        if (error) throw error;
+
+        if (!data) {
+          // First-time cloud sync: seed remote table with current local data
+          await pushToCloud();
+          return;
+        }
+
+        const remoteTime = new Date(data.updated_at).getTime();
+        const localTime = state.updatedAt ? new Date(state.updatedAt).getTime() : 0;
+
+        if (remoteTime > localTime && data.payload) {
+          state.blocks = Array.isArray(data.payload.blocks) ? data.payload.blocks : [];
+          state.tasks = Array.isArray(data.payload.tasks) ? data.payload.tasks : [];
+          saveState({ skipCloud: true, customUpdatedAt: data.updated_at });
+          renderAll();
+          if (isManual) showToast('Updated from cloud');
+        } else if (localTime > remoteTime) {
+          // Local edits happened offline and are newer — push them up
+          await pushToCloud();
+          if (isManual) showToast('Synced local changes');
+          return;
+        } else if (isManual) {
+          showToast('Already up to date');
+        }
+
+        syncState.lastSyncedAt = new Date();
+        setSyncStatus('synced');
+        renderCloudSyncUI();
+      } catch (err) {
+        console.error('Cloud pull failed:', err);
+        setSyncStatus('error');
+      }
+    }
+
+    function subscribeRealtime() {
+      if (!syncState.client || !syncState.user) return;
+      unsubscribeRealtime();
+
+      syncState.channel = syncState.client
+        .channel(`intentflow-sync-${syncState.user.id}`)
+        .on(
+          'postgres_changes',
+          {
+            event: '*',
+            schema: 'public',
+            table: 'intentflow_data',
+            filter: `user_id=eq.${syncState.user.id}`
+          },
+          (payload) => {
+            const row = payload.new;
+            if (!row || !row.payload || !row.updated_at) return;
+
+            const remoteTime = new Date(row.updated_at).getTime();
+            const localTime = state.updatedAt ? new Date(state.updatedAt).getTime() : 0;
+
+            if (remoteTime > localTime) {
+              state.blocks = Array.isArray(row.payload.blocks) ? row.payload.blocks : [];
+              state.tasks = Array.isArray(row.payload.tasks) ? row.payload.tasks : [];
+              saveState({ skipCloud: true, customUpdatedAt: row.updated_at });
+              syncState.lastSyncedAt = new Date();
+              setSyncStatus('synced');
+              renderAll();
+              renderCloudSyncUI();
+              showToast('Synced live from another device');
+            }
+          }
+        )
+        .subscribe();
+    }
+
+    function unsubscribeRealtime() {
+      if (syncState.channel && syncState.client) {
+        syncState.client.removeChannel(syncState.channel);
+        syncState.channel = null;
+      }
+    }
+
+    function renderCloudSyncUI() {
+      const container = document.getElementById('cloud-sync-body');
+      if (!container) return;
+
+      const creds = getSupabaseCredentials();
+
+      // Case 1: Supabase not configured yet -> inline setup fallback
+      if (!creds) {
+        container.innerHTML = `
+          <p class="text-[12px] text-slate-600 leading-relaxed">
+            Paste your <strong>Supabase URL</strong> and <strong>Anon Key</strong> below (or hardcode them at the top of <code>index.html</code>) to enable live cross-device sync.
+          </p>
+          <form onsubmit="saveCustomSupabaseCreds(event)" class="space-y-2">
+            <input id="sb-url-input" type="url" required placeholder="https://xxxx.supabase.co" class="w-full bg-[#F2F2F7] rounded-xl px-3 py-2 text-[13px] text-black placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-[#007AFF]/40" />
+            <input id="sb-key-input" type="text" required placeholder="eyJhbGciOiJIUzI1NiIs..." class="w-full bg-[#F2F2F7] rounded-xl px-3 py-2 text-[13px] text-black placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-[#007AFF]/40" />
+            <button type="submit" class="w-full py-2.5 rounded-xl bg-[#007AFF] active:opacity-80 text-white text-[13px] font-semibold transition">
+              Connect Supabase
+            </button>
+          </form>
+        `;
+        return;
+      }
+
+      // Case 2: Signed In -> User status, Sync Now, Sign Out
+      if (syncState.user) {
+        const lastSyncStr = syncState.lastSyncedAt
+          ? syncState.lastSyncedAt.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' })
+          : 'Just now';
+
+        container.innerHTML = `
+          <div class="p-3 rounded-xl bg-[#F2F2F7] space-y-1">
+            <div class="text-[13px] font-semibold text-black truncate">${escapeHTML(syncState.user.email)}</div>
+            <div class="text-[11px] text-slate-500">Last synced: ${lastSyncStr}</div>
+          </div>
+          <div class="grid grid-cols-2 gap-2">
+            <button onclick="pullFromCloud(true)" class="py-2.5 px-3 rounded-xl bg-[#007AFF]/10 text-[#007AFF] active:bg-[#007AFF]/20 text-[13px] font-semibold transition">
+              Sync Now
+            </button>
+            <button onclick="handleSignOut()" class="py-2.5 px-3 rounded-xl bg-[#EF4444]/10 text-[#EF4444] active:bg-[#EF4444]/20 text-[13px] font-semibold transition">
+              Sign Out
+            </button>
+          </div>
+          ${creds.source === 'local' ? `
+            <button onclick="clearCustomSupabaseCreds()" class="w-full text-[11px] font-medium text-slate-400 active:text-slate-600 pt-1">
+              Disconnect saved Supabase keys
+            </button>
+          ` : ''}
+        `;
+        return;
+      }
+
+      // Case 3: Configured, Signed Out -> Email + Password Sign In / Sign Up
+      container.innerHTML = `
+        <div class="grid grid-cols-2 p-[2px] rounded-[9px] bg-black/[0.07]">
+          <button type="button" onclick="syncState.authMode='signin'; syncState.authError=''; syncState.authMessage=''; renderCloudSyncUI();" class="py-1.5 rounded-[7px] text-[12px] font-semibold transition ${syncState.authMode === 'signin' ? 'bg-white text-black shadow-xs' : 'text-slate-600'}">Sign In</button>
+          <button type="button" onclick="syncState.authMode='signup'; syncState.authError=''; syncState.authMessage=''; renderCloudSyncUI();" class="py-1.5 rounded-[7px] text-[12px] font-semibold transition ${syncState.authMode === 'signup' ? 'bg-white text-black shadow-xs' : 'text-slate-600'}">Create Account</button>
+        </div>
+
+        <form onsubmit="handleAuthSubmit(event)" class="space-y-2.5">
+          <input id="auth-email" type="email" required placeholder="Email address" class="w-full bg-[#F2F2F7] rounded-xl px-3 py-2.5 text-[14px] text-black placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-[#007AFF]/40" />
+          <input id="auth-password" type="password" required minlength="6" placeholder="Password (6+ characters)" class="w-full bg-[#F2F2F7] rounded-xl px-3 py-2.5 text-[14px] text-black placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-[#007AFF]/40" />
+          ${syncState.authError ? `<p class="text-[12px] font-medium text-[#EF4444]">${escapeHTML(syncState.authError)}</p>` : ''}
+          ${syncState.authMessage ? `<p class="text-[12px] font-medium text-[#10B981]">${escapeHTML(syncState.authMessage)}</p>` : ''}
+          <button type="submit" class="w-full py-2.5 rounded-xl bg-[#007AFF] active:opacity-80 text-white text-[14px] font-semibold transition">
+            ${syncState.authMode === 'signin' ? 'Sign In to Sync' : 'Create Account'}
+          </button>
+        </form>
+
+        ${creds.source === 'local' ? `
+          <button onclick="clearCustomSupabaseCreds()" class="w-full text-[11px] font-medium text-slate-400 active:text-slate-600 pt-1">
+            Change Supabase URL / Key
+          </button>
+        ` : ''}
+      `;
     }
 
     function saveState() {
@@ -1532,15 +1938,17 @@
       }).join('');
 
       // 3. Unintentional Leak Map (6 AM – 11 PM)
+      const LEAK_START_HOUR = 6;
+      const LEAK_END_HOUR = 24;
       const hourMins = {};
-      for (let h = START_HOUR; h < END_HOUR; h++) hourMins[h] = 0;
+      for (let h = LEAK_START_HOUR; h < LEAK_END_HOUR; h++) hourMins[h] = 0;
 
       filtered
         .filter(b => b.blockType === 'actual' && b.category === 'unintentional')
         .forEach(b => {
           const s = timeToMinutes(b.startTime);
           const e = timeToMinutes(b.endTime);
-          for (let h = START_HOUR; h < END_HOUR; h++) {
+          for (let h = LEAK_START_HOUR; h < LEAK_END_HOUR; h++) {
             hourMins[h] += Math.max(0, Math.min(e, (h + 1) * 60) - Math.max(s, h * 60));
           }
         });
@@ -1556,12 +1964,12 @@
         peakPill.className = 'text-[11px] font-semibold px-2.5 py-1 rounded-full bg-[#34C759]/12 text-[#1E8238] shrink-0';
       }
 
-      document.getElementById('leak-heatmap-strip').innerHTML = Array.from({ length: END_HOUR - START_HOUR }, (_, i) => {
-        const h = START_HOUR + i;
+      document.getElementById('leak-heatmap-strip').innerHTML = Array.from({ length: LEAK_END_HOUR - LEAK_START_HOUR }, (_, i) => {
+        const h = LEAK_START_HOUR + i;
         const m = hourMins[h];
         const intensity = maxM > 0 ? m / maxM : 0;
-        const bg = m > 0 ? `rgba(255, 59, 48, ${(0.18 + intensity * 0.82).toFixed(2)})` : '#F2F2F7';
-        const txt = m > 0 && intensity > 0.5 ? 'text-white' : m > 0 ? 'text-[#C9231A]' : 'text-slate-400';
+        const bg = m > 0 ? `rgba(239, 68, 68, ${(0.18 + intensity * 0.82).toFixed(2)})` : '#F2F2F7';
+        const txt = m > 0 && intensity > 0.5 ? 'text-white' : m > 0 ? 'text-[#B91C1C]' : 'text-slate-400';
 
         return `
           <div style="background:${bg}" class="rounded-xl py-2 px-1 text-center flex flex-col items-center justify-center">
@@ -1575,7 +1983,10 @@
     /*************************************************************************
      * 10. SETTINGS, JSON BACKUP / RESTORE & INIT
      *************************************************************************/
-    function openSettingsSheet() { openSheetEl('settings-sheet'); }
+    function openSettingsSheet() {
+      renderCloudSyncUI();
+      openSheetEl('settings-sheet');
+    }
     function closeSettingsSheet() { closeSheetEl('settings-sheet'); }
 
     function exportJSONBackup() {
@@ -1653,9 +2064,28 @@
       populateTimePickers();
       switchTab('timeline');
 
-      // Scroll timeline to 7 AM on launch
+      // Auto-scroll 24-hour timeline to 7 AM on launch
       const scroller = document.getElementById('timeline-scroll');
-      if (scroller) scroller.scrollTop = 50;
+      if (scroller) scroller.scrollTop = 7 * HOUR_HEIGHT;
+
+      // Initialize Supabase Cloud Sync
+      initSupabase();
+
+      // Pull latest cloud state whenever the app/tab regains focus
+      document.addEventListener('visibilitychange', () => {
+        if (document.visibilityState === 'visible' && syncState.user) {
+          pullFromCloud();
+        }
+      });
+
+      // Handle online / offline transitions gracefully
+      window.addEventListener('online', () => {
+        if (syncState.user) pullFromCloud();
+        else setSyncStatus('local');
+      });
+      window.addEventListener('offline', () => {
+        setSyncStatus('offline');
+      });
 
       setInterval(updateCurrentTimeLine, 60000);
     });
