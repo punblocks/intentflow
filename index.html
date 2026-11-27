@@ -806,8 +806,8 @@
      *************************************************************************/
     function getSupabaseCredentials() {
       const hasHardcoded =
-        SUPABASE_URL && SUPABASE_URL !== 'YOUR_SUPABASE_URL' &&
-        SUPABASE_ANON_KEY && SUPABASE_ANON_KEY !== 'YOUR_SUPABASE_ANON_KEY';
+        SUPABASE_URL && SUPABASE_URL !== 'https://bhiuoasemoklpifhfeoj.supabase.co' &&
+        SUPABASE_ANON_KEY && SUPABASE_ANON_KEY !== 'sb_publishable_K7FmWRaMVrXeTtVqK3Gx_A_BOYtUigH';
 
       if (hasHardcoded) {
         return { url: SUPABASE_URL.trim(), key: SUPABASE_ANON_KEY.trim(), source: 'code' };
