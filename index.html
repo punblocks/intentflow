@@ -13,8 +13,8 @@
   <meta name="theme-color" content="#F2F2F7" />
 
   <!-- Minimalistic iOS Frosted-Glass Scattered Seeds Icon (Apple Touch Icon & Favicon) -->
-<link rel="apple-touch-icon" href="./apple-touch-icon.jpg" />
-<link rel="icon" href="./apple-touch-icon.jpg" />
+  <link rel="apple-touch-icon" sizes="180x180" href="./apple-touch-icon.png?v=2" />
+  <link rel="icon" type="image/png" href="./apple-touch-icon.png?v=2" />
 
   <!-- Inline Web App Manifest -->
   <link rel="manifest" href="data:application/manifest+json,%7B%22name%22%3A%22IntentFlow%22%2C%22short_name%22%3A%22IntentFlow%22%2C%22display%22%3A%22standalone%22%2C%22background_color%22%3A%22%23F2F2F7%22%2C%22theme_color%22%3A%22%23F2F2F7%22%7D" />
@@ -765,7 +765,7 @@
         <div class="bg-white rounded-2xl p-4 space-y-3 border border-black/[0.04]">
           <div class="flex items-center justify-between">
             <div class="text-[12px] font-semibold uppercase tracking-wider text-slate-400">App Updates</div>
-            <span id="app-version-badge" class="text-[11px] font-semibold px-2.5 py-0.5 rounded-full bg-[#007AFF]/10 text-[#007AFF]">IntentFlow v2.1</span>
+            <span id="app-version-badge" class="text-[11px] font-semibold px-2.5 py-0.5 rounded-full bg-[#007AFF]/10 text-[#007AFF]">IntentFlow v2.2</span>
           </div>
 
           <p id="update-status-text" class="text-[12px] text-slate-500 leading-relaxed">
@@ -920,7 +920,7 @@
     const SUPABASE_ANON_KEY = 'sb_publishable_K7FmWRaMVrXeTtVqK3Gx_A_BOYtUigH';
     const CREDS_STORAGE_KEY = 'intentflow_supabase_creds_v1';
     const STORAGE_KEY = 'intentflow_ios_pwa_v1';
-    const APP_VERSION = '2.1';
+    const APP_VERSION = '2.2';
 
     /*************************************************************************
      * 1. CONSTANTS, CATEGORIES & PRIORITY META
@@ -1142,6 +1142,7 @@
       blocks: [],
       tasks: [],
       updatedAt: null,
+      isSample: false,
       selectedDate: getTodayISO(),
       activeTab: 'timeline',        // 'timeline' | 'tasks' | 'insights'
       calendarView: 'day',          // 'day' | 'week' | 'month'
@@ -1161,6 +1162,7 @@
       channel: null,
       status: 'local',
       lastSyncedAt: null,
+      initialPullComplete: false,
       authMode: 'signin',
       authMessage: '',
       authError: '',
@@ -1312,7 +1314,8 @@
           if (Array.isArray(parsed.blocks) && Array.isArray(parsed.tasks)) {
             state.blocks = parsed.blocks;
             state.tasks = parsed.tasks;
-            state.updatedAt = parsed.updatedAt || new Date().toISOString();
+            state.isSample = Boolean(parsed.isSample);
+            state.updatedAt = parsed.isSample ? null : (parsed.updatedAt || null);
             normalizeData();
             return;
           }
@@ -1323,24 +1326,32 @@
       const sample = createSampleData();
       state.blocks = sample.blocks;
       state.tasks = sample.tasks;
-      state.updatedAt = new Date().toISOString();
+      state.isSample = true;
+      state.updatedAt = null;
       normalizeData();
-      saveState({ skipCloud: true });
+      saveState({ skipCloud: true, preserveSample: true });
     }
 
     function saveState(options = {}) {
-      const { skipCloud = false, customUpdatedAt = null } = options;
-      state.updatedAt = customUpdatedAt || new Date().toISOString();
+      const { skipCloud = false, customUpdatedAt = null, preserveSample = false } = options;
+      if (!preserveSample) {
+        state.isSample = false;
+        state.updatedAt = customUpdatedAt || new Date().toISOString();
+      } else {
+        state.isSample = true;
+        state.updatedAt = null;
+      }
       try {
         localStorage.setItem(STORAGE_KEY, JSON.stringify({
           blocks: state.blocks,
           tasks: state.tasks,
-          updatedAt: state.updatedAt
+          updatedAt: state.updatedAt,
+          isSample: state.isSample
         }));
       } catch (e) {
         console.warn('Failed to save state:', e);
       }
-      if (!skipCloud && syncState.user) {
+      if (!skipCloud && syncState.user && !state.isSample && syncState.initialPullComplete) {
         scheduleCloudPush();
       }
     }
@@ -1408,10 +1419,12 @@
 
         if (session && session.user) {
           syncState.user = session.user;
+          syncState.initialPullComplete = false;
           subscribeRealtime();
           await pullFromCloud();
         } else {
           syncState.user = null;
+          syncState.initialPullComplete = false;
           setSyncStatus(navigator.onLine ? 'local' : 'offline');
         }
 
@@ -1420,12 +1433,14 @@
             const isNewLogin = !syncState.user || syncState.user.id !== session.user.id;
             syncState.user = session.user;
             if (isNewLogin) {
+              syncState.initialPullComplete = false;
               subscribeRealtime();
               await pullFromCloud();
             }
           } else {
             unsubscribeRealtime();
             syncState.user = null;
+            syncState.initialPullComplete = false;
             setSyncStatus(navigator.onLine ? 'local' : 'offline');
           }
           renderCloudSyncUI();
@@ -1495,13 +1510,14 @@
       await syncState.client.auth.signOut();
       syncState.user = null;
       syncState.lastSyncedAt = null;
+      syncState.initialPullComplete = false;
       setSyncStatus('local');
       renderCloudSyncUI();
       showToast('Signed out');
     }
 
     function scheduleCloudPush() {
-      if (!syncState.client || !syncState.user) return;
+      if (!syncState.client || !syncState.user || state.isSample || !syncState.initialPullComplete) return;
       if (!navigator.onLine) {
         setSyncStatus('offline');
         return;
@@ -1514,7 +1530,7 @@
     }
 
     async function pushToCloud() {
-      if (!syncState.client || !syncState.user) return;
+      if (!syncState.client || !syncState.user || state.isSample || !syncState.initialPullComplete) return;
       if (!navigator.onLine) {
         setSyncStatus('offline');
         return;
@@ -1557,26 +1573,37 @@
         if (error) throw error;
 
         if (!data) {
-          await pushToCloud();
+          syncState.initialPullComplete = true;
+          if (!state.isSample) {
+            await pushToCloud();
+            return;
+          }
+          syncState.lastSyncedAt = new Date();
+          setSyncStatus('synced');
+          renderCloudSyncUI();
           return;
         }
 
         const remoteTime = new Date(data.updated_at).getTime();
         const localTime = state.updatedAt ? new Date(state.updatedAt).getTime() : 0;
 
-        if (remoteTime > localTime && data.payload) {
+        if ((state.isSample || !state.updatedAt || remoteTime > localTime) && data.payload) {
           state.blocks = Array.isArray(data.payload.blocks) ? data.payload.blocks : [];
           state.tasks = Array.isArray(data.payload.tasks) ? data.payload.tasks : [];
+          state.isSample = false;
+          syncState.initialPullComplete = true;
           normalizeData();
           saveState({ skipCloud: true, customUpdatedAt: data.updated_at });
           renderAll();
           if (isManual) showToast('Updated from cloud');
-        } else if (localTime > remoteTime) {
+        } else if (!state.isSample && localTime > remoteTime) {
+          syncState.initialPullComplete = true;
           await pushToCloud();
           if (isManual) showToast('Synced local changes');
           return;
-        } else if (isManual) {
-          showToast('Already up to date');
+        } else {
+          syncState.initialPullComplete = true;
+          if (isManual) showToast('Already up to date');
         }
 
         syncState.lastSyncedAt = new Date();
@@ -1609,9 +1636,10 @@
             const remoteTime = new Date(row.updated_at).getTime();
             const localTime = state.updatedAt ? new Date(state.updatedAt).getTime() : 0;
 
-            if (remoteTime > localTime) {
+            if (state.isSample || remoteTime > localTime) {
               state.blocks = Array.isArray(row.payload.blocks) ? row.payload.blocks : [];
               state.tasks = Array.isArray(row.payload.tasks) ? row.payload.tasks : [];
+              state.isSample = false;
               normalizeData();
               saveState({ skipCloud: true, customUpdatedAt: row.updated_at });
               syncState.lastSyncedAt = new Date();
