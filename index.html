@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
   <title>IntentFlow</title>
 
-  <!-- iOS Standalone PWA Meta Tags -->
+  <!-- iOS & Mobile Standalone PWA Meta Tags -->
   <meta name="mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
@@ -18,14 +18,13 @@
   <!-- Inline Web App Manifest -->
   <link rel="manifest" href="data:application/manifest+json,%7B%22name%22%3A%22IntentFlow%22%2C%22short_name%22%3A%22IntentFlow%22%2C%22display%22%3A%22standalone%22%2C%22background_color%22%3A%22%23F2F2F7%22%2C%22theme_color%22%3A%22%23F2F2F7%22%7D" />
 
-  <!-- Tailwind CSS -->
+  <!-- Tailwind CSS CDN -->
   <script src="https://cdn.tailwindcss.com"></script>
 
-  <!-- Supabase JS Client (CDN) -->
+  <!-- Supabase JS v2 CDN -->
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 
   <style>
-    /* Native iOS System Typography & Touch Behavior */
     :root {
       --ios-bg: #F2F2F7;
       --ios-card: #FFFFFF;
@@ -55,34 +54,30 @@
       overflow: hidden;
     }
 
-    /* Allow text selection inside inputs/textareas */
     input, textarea, select {
       -webkit-user-select: text;
       user-select: text;
     }
 
-    /* Frosted Glass iOS Chrome */
     .ios-glass {
       background: rgba(249, 249, 251, 0.84);
       -webkit-backdrop-filter: saturate(180%) blur(20px);
       backdrop-filter: saturate(180%) blur(20px);
     }
 
-    /* Safe Area Insets for Notch / Dynamic Island & Home Indicator */
     .safe-top {
       padding-top: max(10px, env(safe-area-inset-top));
     }
+
     .safe-bottom {
       padding-bottom: max(10px, env(safe-area-inset-bottom));
     }
 
-    /* Smooth Scroll Container */
     .ios-scroll {
       -webkit-overflow-scrolling: touch;
       overscroll-behavior-y: contain;
     }
 
-    /* Hide scrollbars cleanly */
     .no-scrollbar::-webkit-scrollbar {
       display: none;
     }
@@ -91,13 +86,11 @@
       scrollbar-width: none;
     }
 
-    /* Timeline Hour Slot */
     .hour-slot {
       height: 60px;
       border-bottom: 1px solid rgba(60, 60, 67, 0.08);
     }
 
-    /* Slide-Up Bottom Sheet Animation */
     .sheet-backdrop {
       transition: opacity 0.25s ease;
     }
@@ -109,7 +102,6 @@
       transform: translateY(0);
     }
 
-    /* Subtle iOS Toast */
     @keyframes iosToastIn {
       from { opacity: 0; transform: translate(-50%, -12px) scale(0.96); }
       to { opacity: 1; transform: translate(-50%, 0) scale(1); }
@@ -123,7 +115,6 @@
 
   <!-- ==================== TOP FROSTED HEADER ==================== -->
   <header class="ios-glass safe-top sticky top-0 z-30 border-b border-black/10 px-4 pb-2.5 shrink-0">
-    <!-- Top Row: Title / Date & Actions -->
     <div class="flex items-center justify-between gap-2 h-10">
       <div class="flex items-center gap-2 min-w-0">
         <h1 id="header-title" class="text-[20px] font-bold tracking-tight text-black truncate">Timeline</h1>
@@ -138,7 +129,7 @@
           <span>Clone Plan</span>
         </button>
 
-        <!-- Compact Sync Status Pill (Opens Cloud Sync & Settings Sheet) -->
+        <!-- Clickable Sync Status Pill (Opens Cloud Sync & Settings Sheet) -->
         <button id="btn-sync-status" onclick="openSettingsSheet()" class="px-2.5 py-1.5 rounded-full bg-black/5 active:bg-black/10 text-slate-600 text-[11px] font-semibold flex items-center gap-1.5 transition" aria-label="Cloud Sync and Settings">
           <span id="sync-status-dot" class="w-2 h-2 rounded-full bg-slate-400"></span>
           <span id="sync-status-text">Local</span>
@@ -148,7 +139,6 @@
 
     <!-- Timeline Sub-Header: Date Switcher + Segmented Control -->
     <div id="timeline-subheader" class="mt-1.5 space-y-2">
-      <!-- Compact Date Switcher -->
       <div class="flex items-center justify-between">
         <div class="flex items-center gap-1">
           <button onclick="changeDay(-1)" class="w-8 h-8 rounded-full active:bg-black/5 flex items-center justify-center text-[#007AFF]" aria-label="Previous day">
@@ -169,7 +159,6 @@
         </button>
       </div>
 
-      <!-- iOS Segmented Control: Split | Planned | Actual -->
       <div class="grid grid-cols-3 p-[2px] rounded-[9px] bg-black/[0.07]">
         <button id="seg-split" onclick="setTimelineMode('split')" class="py-1.5 rounded-[7px] text-[12px] font-semibold transition-all">Split</button>
         <button id="seg-planned" onclick="setTimelineMode('planned')" class="py-1.5 rounded-[7px] text-[12px] font-semibold transition-all">Planned</button>
@@ -180,4 +169,1855 @@
     <!-- Insights Sub-Header: Daily | Weekly | Monthly -->
     <div id="insights-subheader" class="hidden mt-2">
       <div class="grid grid-cols-3 p-[2px] rounded-[9px] bg-black/[0.07]">
-        <button id="tf-daily" onclick="setAnalyticsTimeframe('daily
+        <button id="tf-daily" onclick="setAnalyticsTimeframe('daily')" class="py-1.5 rounded-[7px] text-[12px] font-semibold transition-all">Daily</button>
+        <button id="tf-weekly" onclick="setAnalyticsTimeframe('weekly')" class="py-1.5 rounded-[7px] text-[12px] font-semibold transition-all">Weekly</button>
+        <button id="tf-monthly" onclick="setAnalyticsTimeframe('monthly')" class="py-1.5 rounded-[7px] text-[12px] font-semibold transition-all">Monthly</button>
+      </div>
+    </div>
+  </header>
+
+  <!-- ==================== MAIN SCROLLABLE VIEWPORT ==================== -->
+  <main class="flex-1 overflow-hidden relative flex flex-col">
+
+    <!-- ==================== TAB 1: TIMELINE VIEW ==================== -->
+    <section id="tab-view-timeline" class="flex-1 flex flex-col overflow-hidden">
+      <div id="timeline-col-headers" class="grid border-b border-black/10 bg-[#F2F2F7] text-[11px] font-semibold text-slate-500 shrink-0"></div>
+
+      <div id="timeline-scroll" class="flex-1 overflow-y-auto ios-scroll no-scrollbar bg-white relative">
+        <div id="timeline-grid-inner" class="grid relative" style="height: 1440px;">
+          <div id="hour-ruler" class="border-r border-black/10 bg-[#FAFAFC] relative select-none"></div>
+
+          <div id="col-planned" class="border-r border-black/10 relative bg-white">
+            <div id="slots-planned" class="absolute inset-0"></div>
+            <div id="blocks-planned" class="absolute inset-0 pointer-events-none"></div>
+          </div>
+
+          <div id="col-actual" class="relative bg-[#F9F9FB]/60">
+            <div id="slots-actual" class="absolute inset-0"></div>
+            <div id="blocks-actual" class="absolute inset-0 pointer-events-none"></div>
+          </div>
+
+          <div id="current-time-line" class="hidden absolute left-[46px] right-0 z-20 pointer-events-none flex items-center">
+            <div class="w-2 h-2 rounded-full bg-[#FF3B30] -ml-1"></div>
+            <div class="flex-1 h-[1.5px] bg-[#FF3B30]"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Floating "+" Add Block Button -->
+      <button onclick="openBlockSheet({ blockType: state.timelineMode === 'actual' ? 'actual' : 'planned' })" class="absolute right-4 bottom-4 z-20 p-3.5 rounded-full bg-[#007AFF] active:scale-95 text-white shadow-lg shadow-[#007AFF]/35 flex items-center justify-center transition" aria-label="Add Time Block">
+        <svg class="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4" />
+        </svg>
+      </button>
+    </section>
+
+    <!-- ==================== TAB 2: TASKS VIEW ==================== -->
+    <section id="tab-view-tasks" class="hidden flex-1 overflow-y-auto ios-scroll no-scrollbar px-4 py-3 space-y-3.5 pb-8">
+      <form onsubmit="handleQuickAddTask(event)" class="bg-white rounded-2xl p-3.5 shadow-sm border border-black/[0.05] space-y-2.5">
+        <div class="flex items-center gap-2">
+          <input
+            id="quick-task-input"
+            type="text"
+            placeholder="New master to-do item..."
+            required
+            class="flex-1 bg-[#F2F2F7] rounded-xl px-3.5 py-2.5 text-[15px] text-black placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-[#007AFF]/40"
+          />
+          <button type="submit" class="px-4 py-2.5 rounded-xl bg-[#007AFF] active:opacity-80 text-white text-[14px] font-semibold shrink-0 transition">
+            Add
+          </button>
+        </div>
+        <div id="quick-task-cat-pills" class="flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-0.5"></div>
+      </form>
+
+      <div class="grid grid-cols-3 p-[2px] rounded-[9px] bg-black/[0.07]">
+        <button id="task-filter-unscheduled" onclick="setTaskFilter('unscheduled')" class="py-1.5 rounded-[7px] text-[12px] font-semibold transition">Unscheduled</button>
+        <button id="task-filter-scheduled" onclick="setTaskFilter('scheduled')" class="py-1.5 rounded-[7px] text-[12px] font-semibold transition">Scheduled</button>
+        <button id="task-filter-completed" onclick="setTaskFilter('completed')" class="py-1.5 rounded-[7px] text-[12px] font-semibold transition">Completed</button>
+      </div>
+
+      <div id="tasks-list-container" class="space-y-2"></div>
+    </section>
+
+    <!-- ==================== TAB 3: INSIGHTS VIEW ==================== -->
+    <section id="tab-view-insights" class="hidden flex-1 overflow-y-auto ios-scroll no-scrollbar px-4 py-3.5 space-y-4 pb-8">
+      <div id="insights-range-label" class="text-[12px] font-semibold uppercase tracking-wide text-slate-500 px-1"></div>
+
+      <!-- Hero Card -->
+      <div class="bg-white rounded-2xl p-4 shadow-sm border border-black/[0.05] flex items-center justify-between gap-4">
+        <div>
+          <span class="text-[12px] font-semibold uppercase tracking-wider text-slate-400">Intentionality Score</span>
+          <div id="hero-score" class="text-[38px] font-bold tracking-tight text-black leading-none mt-1.5">—</div>
+          <p id="hero-sub" class="text-[13px] text-slate-500 mt-1.5">Non-unintentional actual time</p>
+        </div>
+        <div class="text-right space-y-1.5">
+          <div class="px-3 py-1.5 rounded-xl bg-[#F2F2F7]">
+            <div class="text-[10px] font-semibold uppercase text-slate-400">Actual</div>
+            <div id="hero-actual-hrs" class="text-[16px] font-bold text-black">0.0h</div>
+          </div>
+          <div class="px-3 py-1.5 rounded-xl bg-[#F2F2F7]">
+            <div class="text-[10px] font-semibold uppercase text-slate-400">Planned</div>
+            <div id="hero-planned-hrs" class="text-[14px] font-semibold text-slate-600">0.0h</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Category Breakdown (SVG Donut + Legend) -->
+      <div class="bg-white rounded-2xl p-4 shadow-sm border border-black/[0.05] space-y-4">
+        <div>
+          <h2 class="text-[16px] font-bold text-black">Category Breakdown</h2>
+          <p class="text-[12px] text-slate-500">Where your actual logged hours went</p>
+        </div>
+
+        <div class="flex flex-col sm:flex-row items-center gap-5">
+          <div class="relative w-[156px] h-[156px] shrink-0">
+            <svg id="svg-donut" viewBox="0 0 160 160" class="w-full h-full -rotate-90"></svg>
+            <div class="absolute inset-0 flex flex-col items-center justify-center pointer-events-none">
+              <span id="donut-total-label" class="text-[22px] font-bold text-black leading-tight">0.0h</span>
+              <span class="text-[11px] font-medium text-slate-400">Tracked</span>
+            </div>
+          </div>
+
+          <div id="donut-legend" class="w-full flex-1 space-y-2.5"></div>
+        </div>
+      </div>
+
+      <!-- Planned vs. Actual Delta -->
+      <div class="bg-white rounded-2xl p-4 shadow-sm border border-black/[0.05] space-y-3.5">
+        <div class="flex items-center justify-between">
+          <div>
+            <h2 class="text-[16px] font-bold text-black">Planned vs. Actual Delta</h2>
+            <p class="text-[12px] text-slate-500">Bridge the gap between plan &amp; reality</p>
+          </div>
+          <div class="flex items-center gap-2 text-[10px] font-semibold text-slate-400">
+            <span class="flex items-center gap-1"><span class="w-2 h-2 rounded-full bg-slate-300"></span>Plan</span>
+            <span class="flex items-center gap-1"><span class="w-2 h-2 rounded-full bg-[#007AFF]"></span>Actual</span>
+          </div>
+        </div>
+        <div id="delta-bars-container" class="space-y-3.5 pt-1"></div>
+      </div>
+
+      <!-- Unintentional Time Leak Map -->
+      <div class="bg-white rounded-2xl p-4 shadow-sm border border-black/[0.05] space-y-3">
+        <div class="flex items-start justify-between gap-2">
+          <div>
+            <h2 class="text-[16px] font-bold text-black">Unintentional Leak Map</h2>
+            <p class="text-[12px] text-slate-500">Hourly drift from 6 AM to 11 PM</p>
+          </div>
+          <span id="leak-peak-pill" class="text-[11px] font-semibold px-2.5 py-1 rounded-full bg-[#FF3B30]/10 text-[#FF3B30] shrink-0">
+            No drift
+          </span>
+        </div>
+        <div id="leak-heatmap-strip" class="grid grid-cols-6 gap-1.5 pt-1"></div>
+      </div>
+    </section>
+  </main>
+
+  <!-- ==================== FIXED iOS BOTTOM TAB BAR ==================== -->
+  <nav class="ios-glass safe-bottom border-t border-black/10 grid grid-cols-3 pt-2 px-2 shrink-0 z-30" aria-label="Bottom Navigation">
+    <button id="nav-timeline" onclick="switchTab('timeline')" class="flex flex-col items-center justify-center gap-0.5 py-0.5 transition">
+      <svg class="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.9">
+        <path stroke-linecap="round" stroke-linejoin="round" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z" />
+      </svg>
+      <span class="text-[10px] font-semibold">Timeline</span>
+    </button>
+
+    <button id="nav-tasks" onclick="switchTab('tasks')" class="flex flex-col items-center justify-center gap-0.5 py-0.5 relative transition">
+      <div class="relative">
+        <svg class="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.9">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-6 9l2 2 4-4" />
+        </svg>
+        <span id="nav-tasks-badge" class="hidden absolute -top-1 -right-2.5 min-w-[16px] h-[16px] px-1 rounded-full bg-[#FF3B30] text-white text-[10px] font-bold flex items-center justify-center">0</span>
+      </div>
+      <span class="text-[10px] font-semibold">Tasks</span>
+    </button>
+
+    <button id="nav-insights" onclick="switchTab('insights')" class="flex flex-col items-center justify-center gap-0.5 py-0.5 transition">
+      <svg class="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.9">
+        <path stroke-linecap="round" stroke-linejoin="round" d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z" />
+      </svg>
+      <span class="text-[10px] font-semibold">Insights</span>
+    </button>
+  </nav>
+
+  <!-- ==================== SLIDE-UP SHEET 1: TIME BLOCK EDITOR ==================== -->
+  <div id="block-sheet" class="hidden fixed inset-0 z-50 flex items-end justify-center bg-black/40 sheet-backdrop" onclick="closeBlockSheet()">
+    <div class="sheet-panel w-full max-w-[540px] bg-[#F2F2F7] rounded-t-[24px] max-h-[90dvh] flex flex-col overflow-hidden shadow-2xl" onclick="event.stopPropagation()">
+      <div class="bg-white px-4 pt-2.5 pb-3 border-b border-black/10 shrink-0">
+        <div class="w-9 h-1 rounded-full bg-black/15 mx-auto mb-2.5"></div>
+        <div class="flex items-center justify-between">
+          <button type="button" onclick="closeBlockSheet()" class="text-[15px] text-[#007AFF] font-medium px-1">Cancel</button>
+          <h3 id="block-sheet-title" class="text-[16px] font-bold text-black">Time Block</h3>
+          <button type="button" onclick="handleSaveBlock()" class="text-[15px] text-[#007AFF] font-bold px-1">Save</button>
+        </div>
+      </div>
+
+      <div class="p-4 overflow-y-auto ios-scroll space-y-4 safe-bottom">
+        <div class="bg-white rounded-2xl p-3.5 space-y-3 border border-black/[0.04]">
+          <input
+            id="sheet-block-title"
+            type="text"
+            placeholder="Block title (e.g., Deep Work, Walk, Dinner)"
+            class="w-full text-[16px] font-semibold text-black placeholder:text-slate-400 focus:outline-none"
+          />
+          <div class="h-[1px] bg-black/[0.06]"></div>
+          <div class="grid grid-cols-2 p-[2px] rounded-[9px] bg-black/[0.07]">
+            <button type="button" id="sheet-type-planned" onclick="setSheetBlockType('planned')" class="py-1.5 rounded-[7px] text-[13px] font-semibold transition">Planned</button>
+            <button type="button" id="sheet-type-actual" onclick="setSheetBlockType('actual')" class="py-1.5 rounded-[7px] text-[13px] font-semibold transition">Actual</button>
+          </div>
+        </div>
+
+        <div class="bg-white rounded-2xl p-3.5 space-y-2.5 border border-black/[0.04]">
+          <div class="text-[12px] font-semibold uppercase tracking-wider text-slate-400">Category</div>
+          <div id="sheet-category-pills" class="flex flex-wrap gap-2"></div>
+        </div>
+
+        <div class="bg-white rounded-2xl p-3.5 grid grid-cols-2 gap-3 border border-black/[0.04]">
+          <div>
+            <label for="sheet-start-time" class="block text-[12px] font-semibold text-slate-400 mb-1">Starts</label>
+            <select id="sheet-start-time" class="w-full bg-[#F2F2F7] rounded-xl px-3 py-2.5 text-[15px] font-semibold text-black focus:outline-none"></select>
+          </div>
+          <div>
+            <label for="sheet-end-time" class="block text-[12px] font-semibold text-slate-400 mb-1">Ends</label>
+            <select id="sheet-end-time" class="w-full bg-[#F2F2F7] rounded-xl px-3 py-2.5 text-[15px] font-semibold text-black focus:outline-none"></select>
+          </div>
+          <p id="sheet-time-error" class="hidden col-span-2 text-[12px] font-medium text-[#FF3B30]">End time must be after start time.</p>
+        </div>
+
+        <div class="bg-white rounded-2xl p-3.5 border border-black/[0.04]">
+          <label for="sheet-notes" class="block text-[12px] font-semibold uppercase tracking-wider text-slate-400 mb-1.5">Notes</label>
+          <textarea
+            id="sheet-notes"
+            rows="2"
+            placeholder="Optional reflection or context..."
+            class="w-full text-[14px] text-black placeholder:text-slate-400 focus:outline-none resize-none"
+          ></textarea>
+        </div>
+
+        <div class="bg-white rounded-2xl p-3.5 space-y-3 border border-black/[0.04]">
+          <div class="flex items-center justify-between">
+            <span class="text-[12px] font-semibold uppercase tracking-wider text-slate-400">Assigned Tasks</span>
+            <span id="sheet-assigned-count" class="text-[12px] font-semibold text-[#007AFF]">0 linked</span>
+          </div>
+          <div id="sheet-linked-tasks" class="space-y-2"></div>
+          <div class="pt-2 border-t border-black/[0.06] space-y-2">
+            <div class="text-[11px] font-semibold text-slate-400">Tap an unscheduled task to attach:</div>
+            <div id="sheet-unscheduled-picker" class="flex flex-wrap gap-1.5"></div>
+          </div>
+        </div>
+
+        <button type="button" id="sheet-delete-btn" onclick="handleDeleteBlock()" class="hidden w-full py-3.5 rounded-2xl bg-white text-[#FF3B30] active:bg-[#FF3B30]/10 text-[15px] font-semibold border border-black/[0.04] transition">
+          Delete Time Block
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== SLIDE-UP SHEET 2: ASSIGN TASK TO BLOCK ==================== -->
+  <div id="assign-sheet" class="hidden fixed inset-0 z-50 flex items-end justify-center bg-black/40 sheet-backdrop" onclick="closeAssignSheet()">
+    <div class="sheet-panel w-full max-w-[540px] bg-[#F2F2F7] rounded-t-[24px] max-h-[75dvh] flex flex-col overflow-hidden shadow-2xl" onclick="event.stopPropagation()">
+      <div class="bg-white px-4 pt-2.5 pb-3 border-b border-black/10 shrink-0">
+        <div class="w-9 h-1 rounded-full bg-black/15 mx-auto mb-2.5"></div>
+        <div class="flex items-center justify-between">
+          <span class="w-12"></span>
+          <h3 class="text-[16px] font-bold text-black">Assign to Block</h3>
+          <button type="button" onclick="closeAssignSheet()" class="text-[15px] text-[#007AFF] font-semibold">Done</button>
+        </div>
+        <p id="assign-task-name" class="text-[12px] text-slate-500 text-center mt-1 truncate"></p>
+      </div>
+      <div id="assign-blocks-list" class="p-4 overflow-y-auto ios-scroll space-y-2.5 safe-bottom"></div>
+    </div>
+  </div>
+
+  <!-- ==================== SLIDE-UP SHEET 3: CLOUD SYNC, INSTALL & SETTINGS ==================== -->
+  <div id="settings-sheet" class="hidden fixed inset-0 z-50 flex items-end justify-center bg-black/40 sheet-backdrop" onclick="closeSettingsSheet()">
+    <div class="sheet-panel w-full max-w-[540px] bg-[#F2F2F7] rounded-t-[24px] max-h-[88dvh] flex flex-col overflow-hidden shadow-2xl" onclick="event.stopPropagation()">
+      <div class="bg-white px-4 pt-2.5 pb-3 border-b border-black/10 shrink-0">
+        <div class="w-9 h-1 rounded-full bg-black/15 mx-auto mb-2.5"></div>
+        <div class="flex items-center justify-between">
+          <span class="w-12"></span>
+          <h3 class="text-[16px] font-bold text-black">Cloud Sync &amp; Settings</h3>
+          <button type="button" onclick="closeSettingsSheet()" class="text-[15px] text-[#007AFF] font-semibold">Done</button>
+        </div>
+      </div>
+
+      <div class="p-4 overflow-y-auto ios-scroll space-y-4 safe-bottom">
+        <!-- Cloud Sync Card -->
+        <div class="bg-white rounded-2xl p-4 space-y-3 border border-black/[0.04]">
+          <div class="flex items-center justify-between">
+            <div class="text-[12px] font-semibold uppercase tracking-wider text-slate-400">Automatic Cloud Sync</div>
+            <span id="sheet-sync-pill" class="text-[11px] font-semibold px-2 py-0.5 rounded-full bg-slate-100 text-slate-500">Local Only</span>
+          </div>
+          <div id="cloud-sync-body" class="space-y-3"></div>
+        </div>
+
+        <!-- 3-Step Install on iPhone Guide -->
+        <div class="bg-white rounded-2xl p-4 space-y-3 border border-black/[0.04]">
+          <div class="flex items-center gap-2.5">
+            <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-[#007AFF] to-[#5856D6] flex items-center justify-center text-white font-bold text-sm shadow-sm">IF</div>
+            <div>
+              <h4 class="text-[15px] font-bold text-black">Install IntentFlow on iPhone</h4>
+              <p class="text-[12px] text-slate-500">Runs full-screen like a native iOS app</p>
+            </div>
+          </div>
+
+          <div class="space-y-2.5 pt-1 text-[13px] text-slate-700">
+            <div class="flex items-center gap-3 p-2.5 rounded-xl bg-[#F2F2F7]">
+              <span class="w-6 h-6 rounded-full bg-[#007AFF] text-white text-[12px] font-bold flex items-center justify-center shrink-0">1</span>
+              <span>Tap the <strong>Share</strong> icon <span class="inline-block px-1.5 py-0.5 rounded bg-white text-[#007AFF] text-[11px] font-bold border border-black/10">&#8593;</span> in Safari's bottom bar.</span>
+            </div>
+            <div class="flex items-center gap-3 p-2.5 rounded-xl bg-[#F2F2F7]">
+              <span class="w-6 h-6 rounded-full bg-[#007AFF] text-white text-[12px] font-bold flex items-center justify-center shrink-0">2</span>
+              <span>Scroll down and tap <strong>Add to Home Screen</strong>.</span>
+            </div>
+            <div class="flex items-center gap-3 p-2.5 rounded-xl bg-[#F2F2F7]">
+              <span class="w-6 h-6 rounded-full bg-[#007AFF] text-white text-[12px] font-bold flex items-center justify-center shrink-0">3</span>
+              <span>Tap <strong>IntentFlow</strong> on your Home Screen to open full-screen.</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- JSON Backup & Restore -->
+        <div class="bg-white rounded-2xl p-4 space-y-2.5 border border-black/[0.04]">
+          <div class="text-[12px] font-semibold uppercase tracking-wider text-slate-400">Backup &amp; Restore</div>
+          <div class="grid grid-cols-2 gap-2.5">
+            <button onclick="exportJSONBackup()" class="py-2.5 px-3 rounded-xl bg-[#007AFF]/10 text-[#007AFF] active:bg-[#007AFF]/20 text-[13px] font-semibold transition">
+              Export JSON
+            </button>
+            <label class="py-2.5 px-3 rounded-xl bg-[#F2F2F7] text-black active:bg-black/10 text-[13px] font-semibold text-center cursor-pointer transition">
+              Import JSON
+              <input type="file" accept=".json,application/json" class="hidden" onchange="importJSONBackup(event)" />
+            </label>
+          </div>
+        </div>
+
+        <!-- Data Reset Options -->
+        <div class="bg-white rounded-2xl overflow-hidden border border-black/[0.04] divide-y divide-black/[0.06]">
+          <button onclick="resetSampleData()" class="w-full py-3.5 px-4 text-left text-[15px] font-medium text-[#007AFF] active:bg-black/5 transition">
+            Restore Sample Day
+          </button>
+          <button onclick="clearAllData()" class="w-full py-3.5 px-4 text-left text-[15px] font-medium text-[#FF3B30] active:bg-black/5 transition">
+            Clear All Data
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== TOAST NOTIFICATION ==================== -->
+  <div id="toast-root" class="fixed top-14 left-1/2 -translate-x-1/2 z-50 pointer-events-none"></div>
+
+  <!-- ==================== APPLICATION SCRIPT ==================== -->
+  <script>
+    /*************************************************************************
+     * 0. SUPABASE CONFIGURATION
+     *************************************************************************/
+    const SUPABASE_URL = 'https://bhiuoasemoklpifhfeoj.supabase.co';
+    const SUPABASE_ANON_KEY = 'sb_publishable_K7FmWRaMVrXeTtVqK3Gx_A_BOYtUigH';
+    const CREDS_STORAGE_KEY = 'intentflow_supabase_creds_v1';
+
+    /*************************************************************************
+     * 1. CONSTANTS & iOS COLOR SYSTEM
+     *************************************************************************/
+    const STORAGE_KEY = 'intentflow_ios_pwa_v1';
+    const START_HOUR = 0;
+    const END_HOUR = 24;
+    const HOUR_HEIGHT = 60;
+
+    const CATEGORIES = {
+      lifeManagement: {
+        id: 'lifeManagement',
+        name: 'Life Management',
+        short: 'Life Mgmt',
+        color: '#3B82F6',
+        softBg: 'rgba(59, 130, 246, 0.12)',
+        text: '#1D4ED8'
+      },
+      reflection: {
+        id: 'reflection',
+        name: 'Reflection',
+        short: 'Reflection',
+        color: '#8B5CF6',
+        softBg: 'rgba(139, 92, 246, 0.12)',
+        text: '#6D28D9'
+      },
+      relationships: {
+        id: 'relationships',
+        name: 'Relationships',
+        short: 'Relations',
+        color: '#10B981',
+        softBg: 'rgba(16, 185, 129, 0.12)',
+        text: '#047857'
+      },
+      downtime: {
+        id: 'downtime',
+        name: 'Downtime',
+        short: 'Downtime',
+        color: '#14B8A6',
+        softBg: 'rgba(20, 184, 166, 0.12)',
+        text: '#0F766E'
+      },
+      unintentional: {
+        id: 'unintentional',
+        name: 'Unintentional Time',
+        short: 'Unintentional',
+        color: '#EF4444',
+        softBg: 'rgba(239, 68, 68, 0.11)',
+        text: '#B91C1C'
+      }
+    };
+    const CATEGORY_LIST = Object.values(CATEGORIES);
+
+    /*************************************************************************
+     * 2. DATE & TIME HELPERS
+     *************************************************************************/
+    function formatDateISO(date) {
+      const y = date.getFullYear();
+      const m = String(date.getMonth() + 1).padStart(2, '0');
+      const d = String(date.getDate()).padStart(2, '0');
+      return `${y}-${m}-${d}`;
+    }
+
+    function parseDateISO(iso) {
+      const [y, m, d] = iso.split('-').map(Number);
+      return new Date(y, m - 1, d);
+    }
+
+    function addDays(iso, delta) {
+      const d = parseDateISO(iso);
+      d.setDate(d.getDate() + delta);
+      return formatDateISO(d);
+    }
+
+    function getTodayISO() {
+      return formatDateISO(new Date());
+    }
+
+    function getWeekDates(iso) {
+      const d = parseDateISO(iso);
+      const day = d.getDay();
+      const diff = day === 0 ? -6 : 1 - day;
+      const mon = new Date(d);
+      mon.setDate(d.getDate() + diff);
+      return Array.from({ length: 7 }, (_, i) => {
+        const cur = new Date(mon);
+        cur.setDate(mon.getDate() + i);
+        return formatDateISO(cur);
+      });
+    }
+
+    function timeToMinutes(t) {
+      const [h, m] = t.split(':').map(Number);
+      return h * 60 + m;
+    }
+
+    function minutesToTime(mins) {
+      const h = Math.floor(mins / 60);
+      const m = mins % 60;
+      return `${String(h).padStart(2, '0')}:${String(m).padStart(2, '0')}`;
+    }
+
+    function formatHourLabel(h) {
+      if (h === 0) return '12 AM';
+      if (h === 12) return '12 PM';
+      if (h > 12) return `${h - 12} PM`;
+      return `${h} AM`;
+    }
+
+    function getBlockDurationHours(b) {
+      return Math.max(0, (timeToMinutes(b.endTime) - timeToMinutes(b.startTime)) / 60);
+    }
+
+    function generateId(prefix) {
+      return `${prefix}_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`;
+    }
+
+    function escapeHTML(str) {
+      return String(str)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+    }
+
+    /*************************************************************************
+     * 3. STATE, SAMPLE DATA & SINGLE CLOUD-ENABLED saveState()
+     *************************************************************************/
+    let state = {
+      blocks: [],
+      tasks: [],
+      updatedAt: null,
+      selectedDate: getTodayISO(),
+      activeTab: 'timeline',
+      timelineMode: 'split',
+      taskFilter: 'unscheduled',
+      quickTaskCat: '',
+      analyticsTimeframe: 'daily'
+    };
+
+    let syncState = {
+      client: null,
+      user: null,
+      channel: null,
+      status: 'local',
+      lastSyncedAt: null,
+      authMode: 'signin',
+      authMessage: '',
+      authError: '',
+      pushTimer: null
+    };
+
+    let sheetState = {
+      editingId: null,
+      blockType: 'planned',
+      category: 'lifeManagement',
+      pendingTaskIds: []
+    };
+
+    let assignTaskId = null;
+
+    function createSampleData() {
+      const today = getTodayISO();
+      const blocks = [];
+      const tasks = [];
+
+      const addB = (offset, blockType, title, category, startTime, endTime, notes = '') => {
+        const id = generateId('blk');
+        blocks.push({ id, date: addDays(today, offset), blockType, title, category, startTime, endTime, notes });
+        return id;
+      };
+
+      const bPlan1 = addB(0, 'planned', 'Morning Journal', 'reflection', '07:00', '07:45', 'Set top 3 intentions.');
+      const bPlan2 = addB(0, 'planned', 'Deep Work Sprint', 'lifeManagement', '08:30', '11:00', 'Focus mode on.');
+      addB(0, 'planned', 'Lunch with Friend', 'relationships', '12:00', '13:15');
+      addB(0, 'planned', 'Admin & Gym', 'lifeManagement', '14:00', '16:30');
+      addB(0, 'planned', 'Dinner & Catch-up', 'relationships', '18:30', '20:00');
+      addB(0, 'planned', 'Evening Reading', 'downtime', '20:30', '22:00');
+
+      addB(0, 'actual', 'Morning Journal', 'reflection', '07:15', '07:45');
+      addB(0, 'actual', 'Morning Feed Scroll', 'unintentional', '07:45', '08:30', 'Got pulled into notifications.');
+      addB(0, 'actual', 'Deep Work Sprint', 'lifeManagement', '08:30', '10:30');
+      addB(0, 'actual', 'Lunch with Friend', 'relationships', '12:00', '13:45', 'Extended 30m — great chat.');
+      addB(0, 'actual', 'Admin & Errands', 'lifeManagement', '14:15', '16:00');
+      addB(0, 'actual', 'Post-Work Drift', 'unintentional', '17:00', '18:00', 'Scrolled on couch instead of gym.');
+      addB(0, 'actual', 'Dinner Together', 'relationships', '18:30', '20:00');
+      addB(0, 'actual', 'Gaming & Tea', 'downtime', '20:30', '22:00');
+
+      tasks.push(
+        { id: generateId('tsk'), title: 'Finish project milestone spec', defaultCategory: 'lifeManagement', isCompleted: true, assignedBlockId: bPlan2 },
+        { id: generateId('tsk'), title: 'Send weekly status update', defaultCategory: 'lifeManagement', isCompleted: false, assignedBlockId: bPlan2 },
+        { id: generateId('tsk'), title: 'Write 3 gratitude notes', defaultCategory: 'reflection', isCompleted: true, assignedBlockId: bPlan1 },
+        { id: generateId('tsk'), title: 'Book weekend dinner table', defaultCategory: 'relationships', isCompleted: false, assignedBlockId: null },
+        { id: generateId('tsk'), title: 'Organize desk & receipts', defaultCategory: 'lifeManagement', isCompleted: false, assignedBlockId: null }
+      );
+
+      return { blocks, tasks };
+    }
+
+    function loadState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          if (Array.isArray(parsed.blocks) && Array.isArray(parsed.tasks)) {
+            state.blocks = parsed.blocks;
+            state.tasks = parsed.tasks;
+            state.updatedAt = parsed.updatedAt || new Date().toISOString();
+            return;
+          }
+        }
+      } catch (e) {
+        console.warn('Failed to load state:', e);
+      }
+      const sample = createSampleData();
+      state.blocks = sample.blocks;
+      state.tasks = sample.tasks;
+      state.updatedAt = new Date().toISOString();
+      saveState({ skipCloud: true });
+    }
+
+    function saveState(options = {}) {
+      const { skipCloud = false, customUpdatedAt = null } = options;
+      state.updatedAt = customUpdatedAt || new Date().toISOString();
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify({
+          blocks: state.blocks,
+          tasks: state.tasks,
+          updatedAt: state.updatedAt
+        }));
+      } catch (e) {
+        console.warn('Failed to save state:', e);
+      }
+      if (!skipCloud && syncState.user) {
+        scheduleCloudPush();
+      }
+    }
+
+    /*************************************************************************
+     * 3B. SUPABASE AUTOMATIC CLOUD SYNC ENGINE
+     *************************************************************************/
+    function getSupabaseCredentials() {
+      const hasHardcoded =
+        typeof SUPABASE_URL === 'string' && SUPABASE_URL.startsWith('https://') &&
+        typeof SUPABASE_ANON_KEY === 'string' && SUPABASE_ANON_KEY.length > 20;
+
+      if (hasHardcoded) {
+        return { url: SUPABASE_URL.trim(), key: SUPABASE_ANON_KEY.trim(), source: 'code' };
+      }
+
+      try {
+        const saved = JSON.parse(localStorage.getItem(CREDS_STORAGE_KEY) || 'null');
+        if (saved && saved.url && saved.key) {
+          return { url: saved.url.trim(), key: saved.key.trim(), source: 'local' };
+        }
+      } catch (e) {
+        console.warn('Could not read saved Supabase creds:', e);
+      }
+      return null;
+    }
+
+    function setSyncStatus(status) {
+      syncState.status = status;
+      const dot = document.getElementById('sync-status-dot');
+      const text = document.getElementById('sync-status-text');
+      const sheetPill = document.getElementById('sheet-sync-pill');
+      if (!dot || !text) return;
+
+      const styles = {
+        local:   { dot: 'bg-slate-400', text: 'Local',      pill: 'bg-slate-100 text-slate-500',     label: 'Local Only' },
+        synced:  { dot: 'bg-[#10B981]', text: 'Synced',     pill: 'bg-[#10B981]/15 text-[#047857]',  label: 'Cloud Synced' },
+        syncing: { dot: 'bg-[#3B82F6] animate-pulse', text: 'Syncing...', pill: 'bg-[#3B82F6]/15 text-[#1D4ED8]', label: 'Syncing...' },
+        offline: { dot: 'bg-amber-500', text: 'Offline',    pill: 'bg-amber-500/15 text-amber-700',  label: 'Offline (Cached)' },
+        error:   { dot: 'bg-[#EF4444]', text: 'Sync Err',   pill: 'bg-[#EF4444]/15 text-[#B91C1C]',  label: 'Sync Error' }
+      };
+
+      const cfg = styles[status] || styles.local;
+      dot.className = `w-2 h-2 rounded-full ${cfg.dot}`;
+      text.textContent = cfg.text;
+      if (sheetPill) {
+        sheetPill.className = `text-[11px] font-semibold px-2 py-0.5 rounded-full ${cfg.pill}`;
+        sheetPill.textContent = cfg.label;
+      }
+    }
+
+    async function initSupabase() {
+      const creds = getSupabaseCredentials();
+      if (!creds || !window.supabase) {
+        syncState.client = null;
+        syncState.user = null;
+        setSyncStatus(navigator.onLine ? 'local' : 'offline');
+        renderCloudSyncUI();
+        return;
+      }
+
+      try {
+        syncState.client = window.supabase.createClient(creds.url, creds.key);
+        const { data: { session } } = await syncState.client.auth.getSession();
+
+        if (session && session.user) {
+          syncState.user = session.user;
+          subscribeRealtime();
+          await pullFromCloud();
+        } else {
+          syncState.user = null;
+          setSyncStatus(navigator.onLine ? 'local' : 'offline');
+        }
+
+        syncState.client.auth.onAuthStateChange(async (event, session) => {
+          if (session && session.user) {
+            const isNewLogin = !syncState.user || syncState.user.id !== session.user.id;
+            syncState.user = session.user;
+            if (isNewLogin) {
+              subscribeRealtime();
+              await pullFromCloud();
+            }
+          } else {
+            unsubscribeRealtime();
+            syncState.user = null;
+            setSyncStatus(navigator.onLine ? 'local' : 'offline');
+          }
+          renderCloudSyncUI();
+        });
+      } catch (err) {
+        console.error('Supabase init failed:', err);
+        setSyncStatus('error');
+      }
+      renderCloudSyncUI();
+    }
+
+    function saveCustomSupabaseCreds(e) {
+      e.preventDefault();
+      const url = document.getElementById('sb-url-input').value.trim();
+      const key = document.getElementById('sb-key-input').value.trim();
+      if (!url.startsWith('https://') || !key) {
+        showToast('Enter a valid https:// URL and Anon Key');
+        return;
+      }
+      localStorage.setItem(CREDS_STORAGE_KEY, JSON.stringify({ url, key }));
+      showToast('Supabase connected');
+      initSupabase();
+    }
+
+    function clearCustomSupabaseCreds() {
+      unsubscribeRealtime();
+      localStorage.removeItem(CREDS_STORAGE_KEY);
+      syncState.client = null;
+      syncState.user = null;
+      setSyncStatus('local');
+      renderCloudSyncUI();
+      showToast('Supabase keys removed');
+    }
+
+    async function handleAuthSubmit(e) {
+      e.preventDefault();
+      if (!syncState.client) return;
+      const email = document.getElementById('auth-email').value.trim();
+      const password = document.getElementById('auth-password').value;
+      syncState.authError = '';
+      syncState.authMessage = '';
+      renderCloudSyncUI();
+
+      try {
+        if (syncState.authMode === 'signup') {
+          const { data, error } = await syncState.client.auth.signUp({ email, password });
+          if (error) throw error;
+          if (data.session) {
+            showToast('Account created & signed in');
+          } else {
+            syncState.authMessage = 'Check your email to confirm your account, then sign in.';
+          }
+        } else {
+          const { error } = await syncState.client.auth.signInWithPassword({ email, password });
+          if (error) throw error;
+          showToast('Signed in — syncing...');
+        }
+      } catch (err) {
+        syncState.authError = err.message || 'Authentication failed.';
+      }
+      renderCloudSyncUI();
+    }
+
+    async function handleSignOut() {
+      if (!syncState.client) return;
+      unsubscribeRealtime();
+      await syncState.client.auth.signOut();
+      syncState.user = null;
+      syncState.lastSyncedAt = null;
+      setSyncStatus('local');
+      renderCloudSyncUI();
+      showToast('Signed out');
+    }
+
+    function scheduleCloudPush() {
+      if (!syncState.client || !syncState.user) return;
+      if (!navigator.onLine) {
+        setSyncStatus('offline');
+        return;
+      }
+      setSyncStatus('syncing');
+      clearTimeout(syncState.pushTimer);
+      syncState.pushTimer = setTimeout(() => {
+        pushToCloud();
+      }, 800);
+    }
+
+    async function pushToCloud() {
+      if (!syncState.client || !syncState.user) return;
+      if (!navigator.onLine) {
+        setSyncStatus('offline');
+        return;
+      }
+      setSyncStatus('syncing');
+      try {
+        const nowIso = state.updatedAt || new Date().toISOString();
+        const { error } = await syncState.client
+          .from('intentflow_data')
+          .upsert({
+            user_id: syncState.user.id,
+            payload: { blocks: state.blocks, tasks: state.tasks },
+            updated_at: nowIso
+          }, { onConflict: 'user_id' });
+
+        if (error) throw error;
+        syncState.lastSyncedAt = new Date();
+        setSyncStatus('synced');
+        renderCloudSyncUI();
+      } catch (err) {
+        console.error('Cloud push failed:', err);
+        setSyncStatus('error');
+      }
+    }
+
+    async function pullFromCloud(isManual = false) {
+      if (!syncState.client || !syncState.user) return;
+      if (!navigator.onLine) {
+        setSyncStatus('offline');
+        return;
+      }
+      setSyncStatus('syncing');
+      try {
+        const { data, error } = await syncState.client
+          .from('intentflow_data')
+          .select('payload, updated_at')
+          .eq('user_id', syncState.user.id)
+          .maybeSingle();
+
+        if (error) throw error;
+
+        if (!data) {
+          await pushToCloud();
+          return;
+        }
+
+        const remoteTime = new Date(data.updated_at).getTime();
+        const localTime = state.updatedAt ? new Date(state.updatedAt).getTime() : 0;
+
+        if (remoteTime > localTime && data.payload) {
+          state.blocks = Array.isArray(data.payload.blocks) ? data.payload.blocks : [];
+          state.tasks = Array.isArray(data.payload.tasks) ? data.payload.tasks : [];
+          saveState({ skipCloud: true, customUpdatedAt: data.updated_at });
+          renderAll();
+          if (isManual) showToast('Updated from cloud');
+        } else if (localTime > remoteTime) {
+          await pushToCloud();
+          if (isManual) showToast('Synced local changes');
+          return;
+        } else if (isManual) {
+          showToast('Already up to date');
+        }
+
+        syncState.lastSyncedAt = new Date();
+        setSyncStatus('synced');
+        renderCloudSyncUI();
+      } catch (err) {
+        console.error('Cloud pull failed:', err);
+        setSyncStatus('error');
+      }
+    }
+
+    function subscribeRealtime() {
+      if (!syncState.client || !syncState.user) return;
+      unsubscribeRealtime();
+
+      syncState.channel = syncState.client
+        .channel(`intentflow-sync-${syncState.user.id}`)
+        .on(
+          'postgres_changes',
+          {
+            event: '*',
+            schema: 'public',
+            table: 'intentflow_data',
+            filter: `user_id=eq.${syncState.user.id}`
+          },
+          (payload) => {
+            const row = payload.new;
+            if (!row || !row.payload || !row.updated_at) return;
+
+            const remoteTime = new Date(row.updated_at).getTime();
+            const localTime = state.updatedAt ? new Date(state.updatedAt).getTime() : 0;
+
+            if (remoteTime > localTime) {
+              state.blocks = Array.isArray(row.payload.blocks) ? row.payload.blocks : [];
+              state.tasks = Array.isArray(row.payload.tasks) ? row.payload.tasks : [];
+              saveState({ skipCloud: true, customUpdatedAt: row.updated_at });
+              syncState.lastSyncedAt = new Date();
+              setSyncStatus('synced');
+              renderAll();
+              renderCloudSyncUI();
+              showToast('Synced live from another device');
+            }
+          }
+        )
+        .subscribe();
+    }
+
+    function unsubscribeRealtime() {
+      if (syncState.channel && syncState.client) {
+        syncState.client.removeChannel(syncState.channel);
+        syncState.channel = null;
+      }
+    }
+
+    function renderCloudSyncUI() {
+      const container = document.getElementById('cloud-sync-body');
+      if (!container) return;
+
+      const creds = getSupabaseCredentials();
+
+      if (!creds) {
+        container.innerHTML = `
+          <p class="text-[12px] text-slate-600 leading-relaxed">
+            Paste your <strong>Supabase URL</strong> and <strong>Publishable / Anon Key</strong> below to enable live cross-device sync.
+          </p>
+          <form onsubmit="saveCustomSupabaseCreds(event)" class="space-y-2">
+            <input id="sb-url-input" type="url" required placeholder="https://xxxx.supabase.co" class="w-full bg-[#F2F2F7] rounded-xl px-3 py-2 text-[13px] text-black placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-[#007AFF]/40" />
+            <input id="sb-key-input" type="text" required placeholder="sb_publishable_..." class="w-full bg-[#F2F2F7] rounded-xl px-3 py-2 text-[13px] text-black placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-[#007AFF]/40" />
+            <button type="submit" class="w-full py-2.5 rounded-xl bg-[#007AFF] active:opacity-80 text-white text-[13px] font-semibold transition">
+              Connect Supabase
+            </button>
+          </form>
+        `;
+        return;
+      }
+
+      if (syncState.user) {
+        const lastSyncStr = syncState.lastSyncedAt
+          ? syncState.lastSyncedAt.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' })
+          : 'Just now';
+
+        container.innerHTML = `
+          <div class="p-3 rounded-xl bg-[#F2F2F7] space-y-1">
+            <div class="text-[13px] font-semibold text-black truncate">${escapeHTML(syncState.user.email)}</div>
+            <div class="text-[11px] text-slate-500">Last synced: ${lastSyncStr}</div>
+          </div>
+          <div class="grid grid-cols-2 gap-2">
+            <button onclick="pullFromCloud(true)" class="py-2.5 px-3 rounded-xl bg-[#007AFF]/10 text-[#007AFF] active:bg-[#007AFF]/20 text-[13px] font-semibold transition">
+              Sync Now
+            </button>
+            <button onclick="handleSignOut()" class="py-2.5 px-3 rounded-xl bg-[#EF4444]/10 text-[#EF4444] active:bg-[#EF4444]/20 text-[13px] font-semibold transition">
+              Sign Out
+            </button>
+          </div>
+          ${creds.source === 'local' ? `
+            <button onclick="clearCustomSupabaseCreds()" class="w-full text-[11px] font-medium text-slate-400 active:text-slate-600 pt-1">
+              Disconnect saved Supabase keys
+            </button>
+          ` : ''}
+        `;
+        return;
+      }
+
+      container.innerHTML = `
+        <div class="grid grid-cols-2 p-[2px] rounded-[9px] bg-black/[0.07]">
+          <button type="button" onclick="syncState.authMode='signin'; syncState.authError=''; syncState.authMessage=''; renderCloudSyncUI();" class="py-1.5 rounded-[7px] text-[12px] font-semibold transition ${syncState.authMode === 'signin' ? 'bg-white text-black shadow-sm' : 'text-slate-600'}">Sign In</button>
+          <button type="button" onclick="syncState.authMode='signup'; syncState.authError=''; syncState.authMessage=''; renderCloudSyncUI();" class="py-1.5 rounded-[7px] text-[12px] font-semibold transition ${syncState.authMode === 'signup' ? 'bg-white text-black shadow-sm' : 'text-slate-600'}">Create Account</button>
+        </div>
+
+        <form onsubmit="handleAuthSubmit(event)" class="space-y-2.5">
+          <input id="auth-email" type="email" required placeholder="Email address" class="w-full bg-[#F2F2F7] rounded-xl px-3 py-2.5 text-[14px] text-black placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-[#007AFF]/40" />
+          <input id="auth-password" type="password" required minlength="6" placeholder="Password (6+ characters)" class="w-full bg-[#F2F2F7] rounded-xl px-3 py-2.5 text-[14px] text-black placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-[#007AFF]/40" />
+          ${syncState.authError ? `<p class="text-[12px] font-medium text-[#EF4444]">${escapeHTML(syncState.authError)}</p>` : ''}
+          ${syncState.authMessage ? `<p class="text-[12px] font-medium text-[#10B981]">${escapeHTML(syncState.authMessage)}</p>` : ''}
+          <button type="submit" class="w-full py-2.5 rounded-xl bg-[#007AFF] active:opacity-80 text-white text-[14px] font-semibold transition">
+            ${syncState.authMode === 'signin' ? 'Sign In to Sync' : 'Create Account'}
+          </button>
+        </form>
+
+        ${creds.source === 'local' ? `
+          <button onclick="clearCustomSupabaseCreds()" class="w-full text-[11px] font-medium text-slate-400 active:text-slate-600 pt-1">
+            Change Supabase URL / Key
+          </button>
+        ` : ''}
+      `;
+    }
+
+    /*************************************************************************
+     * 4. TOAST FEEDBACK
+     *************************************************************************/
+    let toastTimer = null;
+    function showToast(msg) {
+      const root = document.getElementById('toast-root');
+      root.innerHTML = `
+        <div class="ios-toast px-4 py-2 rounded-full bg-black/85 text-white text-[13px] font-medium shadow-lg whitespace-nowrap">
+          ${escapeHTML(msg)}
+        </div>
+      `;
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => { root.innerHTML = ''; }, 2400);
+    }
+
+    /*************************************************************************
+     * 5. NAVIGATION & TABS
+     *************************************************************************/
+    function switchTab(tab) {
+      state.activeTab = tab;
+
+      const views = {
+        timeline: document.getElementById('tab-view-timeline'),
+        tasks: document.getElementById('tab-view-tasks'),
+        insights: document.getElementById('tab-view-insights')
+      };
+      const titles = { timeline: 'Timeline', tasks: 'Master To-Do', insights: 'Insights' };
+
+      document.getElementById('header-title').textContent = titles[tab];
+      document.getElementById('btn-clone-plan').classList.toggle('hidden', tab !== 'timeline');
+      document.getElementById('timeline-subheader').classList.toggle('hidden', tab !== 'timeline');
+      document.getElementById('insights-subheader').classList.toggle('hidden', tab !== 'insights');
+
+      Object.keys(views).forEach(k => {
+        views[k].classList.toggle('hidden', k !== tab);
+        const navBtn = document.getElementById(`nav-${k}`);
+        navBtn.style.color = k === tab ? '#007AFF' : '#8E8E93';
+      });
+
+      renderAll();
+    }
+
+    function setTimelineMode(mode) {
+      state.timelineMode = mode;
+      renderTimeline();
+    }
+
+    function changeDay(delta) {
+      state.selectedDate = addDays(state.selectedDate, delta);
+      renderAll();
+    }
+
+    function goToToday() {
+      state.selectedDate = getTodayISO();
+      renderAll();
+    }
+
+    /*************************************************************************
+     * 6. TIMELINE RENDERING & CLONE PLAN -> ACTUAL
+     *************************************************************************/
+    function buildStaticTimelineSlots() {
+      const ruler = document.getElementById('hour-ruler');
+      const slotsP = document.getElementById('slots-planned');
+      const slotsA = document.getElementById('slots-actual');
+
+      let rHtml = '', pHtml = '', aHtml = '';
+      for (let h = START_HOUR; h < END_HOUR; h++) {
+        const startStr = `${String(h).padStart(2, '0')}:00`;
+        const endStr = `${String(h + 1).padStart(2, '0')}:00`;
+        rHtml += `<div class="hour-slot flex items-start justify-end pr-1.5 pt-1 text-[10px] font-medium text-slate-400">${formatHourLabel(h)}</div>`;
+        pHtml += `<div class="hour-slot active:bg-black/5" onclick="openBlockSheet({ blockType: 'planned', startTime: '${startStr}', endTime: '${endStr}' })"></div>`;
+        aHtml += `<div class="hour-slot active:bg-black/5" onclick="openBlockSheet({ blockType: 'actual', startTime: '${startStr}', endTime: '${endStr}' })"></div>`;
+      }
+      ruler.innerHTML = rHtml;
+      slotsP.innerHTML = pHtml;
+      slotsA.innerHTML = aHtml;
+    }
+
+    function renderBlocksInColumn(containerId, blocks) {
+      const container = document.getElementById(containerId);
+      container.innerHTML = blocks.map(b => {
+        const cat = CATEGORIES[b.category] || CATEGORIES.lifeManagement;
+        const startM = Math.max(START_HOUR * 60, timeToMinutes(b.startTime));
+        const endM = Math.min(END_HOUR * 60, timeToMinutes(b.endTime));
+        const top = (startM - START_HOUR * 60) * (HOUR_HEIGHT / 60);
+        const height = Math.max(26, (endM - startM) * (HOUR_HEIGHT / 60) - 2);
+
+        const linked = state.tasks.filter(t => t.assignedBlockId === b.id);
+        const done = linked.filter(t => t.isCompleted).length;
+
+        return `
+          <div
+            onclick="openBlockSheet({ id: '${b.id}' })"
+            style="
+              top: ${top + 1}px;
+              height: ${height}px;
+              left: 3px;
+              right: 3px;
+              background-color: ${cat.softBg};
+              border-left: 3.5px solid ${cat.color};
+            "
+            class="pointer-events-auto absolute rounded-[10px] px-2 py-1 overflow-hidden active:scale-[0.98] transition-transform cursor-pointer flex flex-col justify-between"
+          >
+            <div class="flex items-start justify-between gap-1 min-w-0">
+              <span class="text-[12px] font-semibold leading-tight truncate" style="color: ${cat.text}">${escapeHTML(b.title)}</span>
+              ${linked.length > 0 ? `
+                <span class="text-[10px] font-bold px-1.5 py-0.5 rounded-md shrink-0 ${done === linked.length ? 'bg-[#34C759]/20 text-[#1E8238]' : 'bg-white/80 text-slate-700'}">
+                  &#10003; ${done}/${linked.length}
+                </span>
+              ` : ''}
+            </div>
+            ${height >= 42 ? `<span class="text-[10px] font-medium text-slate-500">${b.startTime}–${b.endTime}</span>` : ''}
+          </div>
+        `;
+      }).join('');
+    }
+
+    function renderTimeline() {
+      const todayISO = getTodayISO();
+      const d = parseDateISO(state.selectedDate);
+      const formatted = d.toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
+      const dayLabel = state.selectedDate === todayISO
+        ? `Today, ${formatted}`
+        : d.toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' });
+      document.getElementById('date-display').textContent = dayLabel;
+      document.getElementById('btn-today-pill').classList.toggle('opacity-40', state.selectedDate === todayISO);
+
+      ['split', 'planned', 'actual'].forEach(m => {
+        const btn = document.getElementById(`seg-${m}`);
+        btn.className = state.timelineMode === m
+          ? 'py-1.5 rounded-[7px] text-[12px] font-semibold bg-white text-black shadow-sm transition-all'
+          : 'py-1.5 rounded-[7px] text-[12px] font-semibold text-slate-600 transition-all';
+      });
+
+      const planned = state.blocks.filter(b => b.date === state.selectedDate && b.blockType === 'planned');
+      const actual = state.blocks.filter(b => b.date === state.selectedDate && b.blockType === 'actual');
+      const pHrs = planned.reduce((s, b) => s + getBlockDurationHours(b), 0);
+      const aHrs = actual.reduce((s, b) => s + getBlockDurationHours(b), 0);
+
+      const colHeaders = document.getElementById('timeline-col-headers');
+      const gridInner = document.getElementById('timeline-grid-inner');
+      const colP = document.getElementById('col-planned');
+      const colA = document.getElementById('col-actual');
+
+      if (state.timelineMode === 'split') {
+        gridInner.style.gridTemplateColumns = '46px 1fr 1fr';
+        colHeaders.style.gridTemplateColumns = '46px 1fr 1fr';
+        colP.classList.remove('hidden');
+        colA.classList.remove('hidden');
+        colHeaders.innerHTML = `
+          <div class="py-2 text-center border-r border-black/10"></div>
+          <div class="py-2 px-2.5 border-r border-black/10 flex items-center justify-between">
+            <span class="text-slate-700">Planned</span>
+            <span class="text-[10px] font-bold text-slate-500">${pHrs.toFixed(1)}h</span>
+          </div>
+          <div class="py-2 px-2.5 flex items-center justify-between">
+            <span class="text-[#007AFF]">Actual</span>
+            <span class="text-[10px] font-bold text-[#007AFF]">${aHrs.toFixed(1)}h</span>
+          </div>
+        `;
+      } else if (state.timelineMode === 'planned') {
+        gridInner.style.gridTemplateColumns = '46px 1fr';
+        colHeaders.style.gridTemplateColumns = '46px 1fr';
+        colP.classList.remove('hidden');
+        colA.classList.add('hidden');
+        colHeaders.innerHTML = `
+          <div class="py-2 border-r border-black/10"></div>
+          <div class="py-2 px-3 flex items-center justify-between">
+            <span class="text-slate-700">Planned Schedule</span>
+            <span class="text-[11px] font-bold text-slate-500">${pHrs.toFixed(1)}h total</span>
+          </div>
+        `;
+      } else {
+        gridInner.style.gridTemplateColumns = '46px 1fr';
+        colHeaders.style.gridTemplateColumns = '46px 1fr';
+        colP.classList.add('hidden');
+        colA.classList.remove('hidden');
+        colHeaders.innerHTML = `
+          <div class="py-2 border-r border-black/10"></div>
+          <div class="py-2 px-3 flex items-center justify-between">
+            <span class="text-[#007AFF]">Actual Reality</span>
+            <span class="text-[11px] font-bold text-[#007AFF]">${aHrs.toFixed(1)}h logged</span>
+          </div>
+        `;
+      }
+
+      renderBlocksInColumn('blocks-planned', planned);
+      renderBlocksInColumn('blocks-actual', actual);
+      updateCurrentTimeLine();
+    }
+
+    function updateCurrentTimeLine() {
+      const line = document.getElementById('current-time-line');
+      if (state.selectedDate !== getTodayISO()) {
+        line.classList.add('hidden');
+        return;
+      }
+      const now = new Date();
+      const mins = now.getHours() * 60 + now.getMinutes();
+      if (mins < START_HOUR * 60 || mins > END_HOUR * 60) {
+        line.classList.add('hidden');
+        return;
+      }
+      line.style.top = `${(mins - START_HOUR * 60) * (HOUR_HEIGHT / 60)}px`;
+      line.classList.remove('hidden');
+    }
+
+    function handleClonePlannedToActual() {
+      const planned = state.blocks.filter(b => b.date === state.selectedDate && b.blockType === 'planned');
+      if (planned.length === 0) {
+        showToast('No planned blocks to clone');
+        return;
+      }
+      let added = 0;
+      planned.forEach(pb => {
+        const exists = state.blocks.some(ab =>
+          ab.date === pb.date && ab.blockType === 'actual' &&
+          ab.title === pb.title && ab.startTime === pb.startTime && ab.endTime === pb.endTime
+        );
+        if (!exists) {
+          state.blocks.push({
+            id: generateId('blk'),
+            date: pb.date,
+            blockType: 'actual',
+            title: pb.title,
+            category: pb.category,
+            startTime: pb.startTime,
+            endTime: pb.endTime,
+            notes: pb.notes
+          });
+          added++;
+        }
+      });
+      saveState();
+      renderAll();
+      showToast(added > 0 ? `Cloned ${added} block${added > 1 ? 's' : ''} to Actual` : 'Actual already matches Plan');
+    }
+
+    /*************************************************************************
+     * 7. BLOCK BOTTOM SHEET (CREATE / EDIT / DELETE / LINK TASKS)
+     *************************************************************************/
+    function populateTimePickers() {
+      const s = document.getElementById('sheet-start-time');
+      const e = document.getElementById('sheet-end-time');
+      let sOpts = '', eOpts = '';
+      for (let m = START_HOUR * 60; m <= END_HOUR * 60; m += 15) {
+        const val = minutesToTime(m);
+        if (m < END_HOUR * 60) sOpts += `<option value="${val}">${val}</option>`;
+        if (m > START_HOUR * 60) eOpts += `<option value="${val}">${val}</option>`;
+      }
+      s.innerHTML = sOpts;
+      e.innerHTML = eOpts;
+    }
+
+    function openSheetEl(id) {
+      const el = document.getElementById(id);
+      el.classList.remove('hidden');
+      requestAnimationFrame(() => el.classList.add('sheet-open'));
+    }
+
+    function closeSheetEl(id) {
+      const el = document.getElementById(id);
+      el.classList.remove('sheet-open');
+      setTimeout(() => el.classList.add('hidden'), 280);
+    }
+
+    function setSheetBlockType(type) {
+      sheetState.blockType = type;
+      const p = document.getElementById('sheet-type-planned');
+      const a = document.getElementById('sheet-type-actual');
+      p.className = type === 'planned' ? 'py-1.5 rounded-[7px] text-[13px] font-semibold bg-white text-black shadow-sm transition' : 'py-1.5 rounded-[7px] text-[13px] font-semibold text-slate-500 transition';
+      a.className = type === 'actual' ? 'py-1.5 rounded-[7px] text-[13px] font-semibold bg-[#007AFF] text-white shadow-sm transition' : 'py-1.5 rounded-[7px] text-[13px] font-semibold text-slate-500 transition';
+    }
+
+    function renderSheetCategoryPills() {
+      document.getElementById('sheet-category-pills').innerHTML = CATEGORY_LIST.map(cat => {
+        const active = sheetState.category === cat.id;
+        return `
+          <button
+            type="button"
+            onclick="sheetState.category='${cat.id}'; renderSheetCategoryPills();"
+            style="${active ? `background:${cat.color}; color:#FFF;` : `background:${cat.softBg}; color:${cat.text};`}"
+            class="px-3 py-1.5 rounded-full text-[12px] font-semibold transition flex items-center gap-1.5"
+          >
+            <span class="w-2 h-2 rounded-full" style="background:${active ? '#FFF' : cat.color}"></span>
+            ${cat.name}
+          </button>
+        `;
+      }).join('');
+    }
+
+    function renderSheetTasks() {
+      const linked = state.tasks.filter(t => sheetState.pendingTaskIds.includes(t.id));
+      document.getElementById('sheet-assigned-count').textContent = `${linked.length} linked`;
+
+      const linkedEl = document.getElementById('sheet-linked-tasks');
+      if (linked.length === 0) {
+        linkedEl.innerHTML = `<p class="text-[12px] text-slate-400">No tasks assigned yet.</p>`;
+      } else {
+        linkedEl.innerHTML = linked.map(t => `
+          <div class="flex items-center justify-between gap-2 p-2.5 rounded-xl bg-[#F2F2F7]">
+            <label class="flex items-center gap-2.5 flex-1 min-w-0">
+              <input type="checkbox" ${t.isCompleted ? 'checked' : ''} onchange="toggleTaskInSheet('${t.id}')" class="w-5 h-5 rounded-full accent-[#007AFF]" />
+              <span class="text-[13px] font-medium truncate ${t.isCompleted ? 'line-through text-slate-400' : 'text-black'}">${escapeHTML(t.title)}</span>
+            </label>
+            <button type="button" onclick="unlinkTaskInSheet('${t.id}')" class="text-[12px] font-semibold text-slate-400 active:text-[#FF3B30] px-1.5">Unlink</button>
+          </div>
+        `).join('');
+      }
+
+      const available = state.tasks.filter(t =>
+        !t.isCompleted &&
+        !sheetState.pendingTaskIds.includes(t.id) &&
+        (!t.assignedBlockId || t.assignedBlockId === sheetState.editingId)
+      );
+      const pickerEl = document.getElementById('sheet-unscheduled-picker');
+      if (available.length === 0) {
+        pickerEl.innerHTML = `<span class="text-[12px] text-slate-400">No unscheduled tasks available.</span>`;
+      } else {
+        pickerEl.innerHTML = available.map(t => `
+          <button type="button" onclick="attachTaskInSheet('${t.id}')" class="px-2.5 py-1.5 rounded-xl bg-[#F2F2F7] active:bg-[#007AFF]/15 text-[12px] font-medium text-slate-700 flex items-center gap-1 transition">
+            <span class="text-[#007AFF] font-bold">+</span>
+            <span class="truncate max-w-[200px]">${escapeHTML(t.title)}</span>
+          </button>
+        `).join('');
+      }
+    }
+
+    function toggleTaskInSheet(taskId) {
+      const t = state.tasks.find(x => x.id === taskId);
+      if (t) {
+        t.isCompleted = !t.isCompleted;
+        saveState();
+        renderSheetTasks();
+        renderAll();
+      }
+    }
+
+    function attachTaskInSheet(taskId) {
+      if (!sheetState.pendingTaskIds.includes(taskId)) {
+        sheetState.pendingTaskIds.push(taskId);
+        renderSheetTasks();
+      }
+    }
+
+    function unlinkTaskInSheet(taskId) {
+      sheetState.pendingTaskIds = sheetState.pendingTaskIds.filter(id => id !== taskId);
+      renderSheetTasks();
+    }
+
+    function openBlockSheet(opts = {}) {
+      const existing = opts.id ? state.blocks.find(b => b.id === opts.id) : null;
+      document.getElementById('sheet-time-error').classList.add('hidden');
+
+      if (existing) {
+        sheetState.editingId = existing.id;
+        sheetState.blockType = existing.blockType;
+        sheetState.category = existing.category;
+        sheetState.pendingTaskIds = state.tasks.filter(t => t.assignedBlockId === existing.id).map(t => t.id);
+
+        document.getElementById('block-sheet-title').textContent = 'Edit Block';
+        document.getElementById('sheet-block-title').value = existing.title;
+        document.getElementById('sheet-start-time').value = existing.startTime;
+        document.getElementById('sheet-end-time').value = existing.endTime;
+        document.getElementById('sheet-notes').value = existing.notes || '';
+        document.getElementById('sheet-delete-btn').classList.remove('hidden');
+      } else {
+        sheetState.editingId = null;
+        sheetState.blockType = opts.blockType || 'planned';
+        sheetState.category = opts.category || 'lifeManagement';
+        sheetState.pendingTaskIds = [];
+
+        document.getElementById('block-sheet-title').textContent = 'New Block';
+        document.getElementById('sheet-block-title').value = '';
+        document.getElementById('sheet-start-time').value = opts.startTime || '09:00';
+        document.getElementById('sheet-end-time').value = opts.endTime || '10:00';
+        document.getElementById('sheet-notes').value = '';
+        document.getElementById('sheet-delete-btn').classList.add('hidden');
+      }
+
+      setSheetBlockType(sheetState.blockType);
+      renderSheetCategoryPills();
+      renderSheetTasks();
+      openSheetEl('block-sheet');
+    }
+
+    function closeBlockSheet() {
+      closeSheetEl('block-sheet');
+    }
+
+    function handleSaveBlock() {
+      const title = document.getElementById('sheet-block-title').value.trim();
+      const startTime = document.getElementById('sheet-start-time').value;
+      const endTime = document.getElementById('sheet-end-time').value;
+      const notes = document.getElementById('sheet-notes').value.trim();
+
+      if (!title) {
+        showToast('Please enter a block title');
+        return;
+      }
+      if (timeToMinutes(endTime) <= timeToMinutes(startTime)) {
+        document.getElementById('sheet-time-error').classList.remove('hidden');
+        return;
+      }
+
+      let id = sheetState.editingId;
+      if (id) {
+        const b = state.blocks.find(x => x.id === id);
+        if (b) {
+          b.title = title;
+          b.blockType = sheetState.blockType;
+          b.category = sheetState.category;
+          b.startTime = startTime;
+          b.endTime = endTime;
+          b.notes = notes;
+        }
+      } else {
+        id = generateId('blk');
+        state.blocks.push({
+          id,
+          date: state.selectedDate,
+          blockType: sheetState.blockType,
+          title,
+          category: sheetState.category,
+          startTime,
+          endTime,
+          notes
+        });
+      }
+
+      state.tasks.forEach(t => {
+        if (t.assignedBlockId === id && !sheetState.pendingTaskIds.includes(t.id)) {
+          t.assignedBlockId = null;
+        }
+        if (sheetState.pendingTaskIds.includes(t.id)) {
+          t.assignedBlockId = id;
+        }
+      });
+
+      saveState();
+      closeBlockSheet();
+      renderAll();
+      showToast(sheetState.editingId ? 'Block updated' : 'Block added');
+    }
+
+    function handleDeleteBlock() {
+      if (!sheetState.editingId) return;
+      const id = sheetState.editingId;
+
+      state.tasks.forEach(t => {
+        if (t.assignedBlockId === id) t.assignedBlockId = null;
+      });
+      state.blocks = state.blocks.filter(b => b.id !== id);
+
+      saveState();
+      closeBlockSheet();
+      renderAll();
+      showToast('Block deleted');
+    }
+
+    /*************************************************************************
+     * 8. TASKS TAB & ASSIGN-TO-BLOCK SHEET
+     *************************************************************************/
+    function setTaskFilter(f) {
+      state.taskFilter = f;
+      renderTasksTab();
+    }
+
+    function handleQuickAddTask(e) {
+      e.preventDefault();
+      const input = document.getElementById('quick-task-input');
+      const title = input.value.trim();
+      if (!title) return;
+      state.tasks.unshift({
+        id: generateId('tsk'),
+        title,
+        defaultCategory: state.quickTaskCat || null,
+        isCompleted: false,
+        assignedBlockId: null
+      });
+      input.value = '';
+      state.taskFilter = 'unscheduled';
+      saveState();
+      renderAll();
+      showToast('Task added');
+    }
+
+    function toggleTaskDone(taskId) {
+      const t = state.tasks.find(x => x.id === taskId);
+      if (t) {
+        t.isCompleted = !t.isCompleted;
+        saveState();
+        renderAll();
+      }
+    }
+
+    function deleteTask(taskId) {
+      state.tasks = state.tasks.filter(x => x.id !== taskId);
+      saveState();
+      renderAll();
+      showToast('Task deleted');
+    }
+
+    function openAssignSheet(taskId) {
+      assignTaskId = taskId;
+      const task = state.tasks.find(t => t.id === taskId);
+      if (!task) return;
+
+      document.getElementById('assign-task-name').textContent = `Linking: "${task.title}"`;
+      const dayBlocks = state.blocks
+        .filter(b => b.date === state.selectedDate)
+        .sort((a, b) => timeToMinutes(a.startTime) - timeToMinutes(b.startTime));
+
+      const listEl = document.getElementById('assign-blocks-list');
+      if (dayBlocks.length === 0) {
+        listEl.innerHTML = `<div class="bg-white rounded-2xl p-5 text-center text-[13px] text-slate-400">No time blocks on this day yet. Add one in the Timeline tab first.</div>`;
+      } else {
+        listEl.innerHTML = dayBlocks.map(b => {
+          const cat = CATEGORIES[b.category] || CATEGORIES.lifeManagement;
+          const isLinked = task.assignedBlockId === b.id;
+          return `
+            <button onclick="assignTaskToBlock('${b.id}')" class="w-full bg-white rounded-2xl p-3.5 border ${isLinked ? 'border-[#007AFF] ring-1 ring-[#007AFF]' : 'border-black/[0.04]'} flex items-center justify-between gap-3 text-left active:bg-black/5 transition">
+              <div class="flex items-center gap-3 min-w-0">
+                <span class="w-3 h-8 rounded-full shrink-0" style="background:${cat.color}"></span>
+                <div class="min-w-0">
+                  <div class="text-[14px] font-semibold text-black truncate">${escapeHTML(b.title)}</div>
+                  <div class="text-[12px] text-slate-500">${b.blockType === 'planned' ? 'Planned' : 'Actual'} &bull; ${b.startTime}–${b.endTime}</div>
+                </div>
+              </div>
+              <span class="text-[12px] font-semibold ${isLinked ? 'text-[#007AFF]' : 'text-slate-400'} shrink-0">${isLinked ? 'Linked' : 'Select'}</span>
+            </button>
+          `;
+        }).join('');
+      }
+      openSheetEl('assign-sheet');
+    }
+
+    function assignTaskToBlock(blockId) {
+      const task = state.tasks.find(t => t.id === assignTaskId);
+      if (task) {
+        task.assignedBlockId = blockId;
+        saveState();
+        renderAll();
+        showToast('Task linked to block');
+      }
+      closeAssignSheet();
+    }
+
+    function closeAssignSheet() {
+      closeSheetEl('assign-sheet');
+    }
+
+    function renderTasksTab() {
+      document.getElementById('quick-task-cat-pills').innerHTML =
+        `<button type="button" onclick="state.quickTaskCat=''; renderTasksTab();" class="px-2.5 py-1 rounded-full text-[11px] font-semibold shrink-0 ${state.quickTaskCat === '' ? 'bg-black text-white' : 'bg-[#F2F2F7] text-slate-600'}">General</button>` +
+        CATEGORY_LIST.map(cat => {
+          const active = state.quickTaskCat === cat.id;
+          return `<button type="button" onclick="state.quickTaskCat='${cat.id}'; renderTasksTab();" style="${active ? `background:${cat.color};color:#FFF;` : `background:${cat.softBg};color:${cat.text};`}" class="px-2.5 py-1 rounded-full text-[11px] font-semibold shrink-0">${cat.short}</button>`;
+        }).join('');
+
+      const unscheduled = state.tasks.filter(t => !t.isCompleted && !t.assignedBlockId);
+      const scheduled = state.tasks.filter(t => !t.isCompleted && !!t.assignedBlockId);
+      const completed = state.tasks.filter(t => t.isCompleted);
+
+      const badge = document.getElementById('nav-tasks-badge');
+      badge.textContent = unscheduled.length;
+      badge.classList.toggle('hidden', unscheduled.length === 0);
+
+      const counts = { unscheduled: unscheduled.length, scheduled: scheduled.length, completed: completed.length };
+      ['unscheduled', 'scheduled', 'completed'].forEach(f => {
+        const btn = document.getElementById(`task-filter-${f}`);
+        const label = f.charAt(0).toUpperCase() + f.slice(1);
+        btn.textContent = `${label} (${counts[f]})`;
+        btn.className = state.taskFilter === f
+          ? 'py-1.5 rounded-[7px] text-[12px] font-semibold bg-white text-black shadow-sm transition'
+          : 'py-1.5 rounded-[7px] text-[12px] font-semibold text-slate-600 transition';
+      });
+
+      const list = state.taskFilter === 'unscheduled' ? unscheduled : state.taskFilter === 'scheduled' ? scheduled : completed;
+      const container = document.getElementById('tasks-list-container');
+
+      if (list.length === 0) {
+        container.innerHTML = `<div class="bg-white rounded-2xl p-8 text-center text-[13px] text-slate-400 border border-black/[0.04]">No ${state.taskFilter} tasks.</div>`;
+        return;
+      }
+
+      container.innerHTML = list.map(t => {
+        const cat = t.defaultCategory ? CATEGORIES[t.defaultCategory] : null;
+        const block = t.assignedBlockId ? state.blocks.find(b => b.id === t.assignedBlockId) : null;
+        return `
+          <div class="bg-white rounded-2xl p-3.5 border border-black/[0.04] shadow-sm flex items-start gap-3">
+            <input type="checkbox" ${t.isCompleted ? 'checked' : ''} onchange="toggleTaskDone('${t.id}')" class="mt-0.5 w-5 h-5 rounded-full accent-[#007AFF] shrink-0" />
+            <div class="flex-1 min-w-0">
+              <div class="text-[15px] font-medium leading-snug ${t.isCompleted ? 'line-through text-slate-400' : 'text-black'}">${escapeHTML(t.title)}</div>
+              <div class="flex flex-wrap items-center gap-1.5 mt-1.5">
+                ${cat ? `<span class="text-[11px] font-semibold px-2 py-0.5 rounded-full" style="background:${cat.softBg};color:${cat.text};">${cat.short}</span>` : ''}
+                ${block ? `<span class="text-[11px] font-medium px-2 py-0.5 rounded-full bg-[#F2F2F7] text-slate-600 truncate max-w-[180px]">&#128279; ${escapeHTML(block.title)}</span>` : ''}
+              </div>
+              <div class="flex items-center gap-3 mt-2.5">
+                ${!t.isCompleted ? `
+                  <button onclick="openAssignSheet('${t.id}')" class="text-[12px] font-semibold text-[#007AFF] active:opacity-60">
+                    ${block ? 'Change Block' : 'Assign to Block'}
+                  </button>
+                ` : ''}
+                <button onclick="deleteTask('${t.id}')" class="text-[12px] font-semibold text-[#FF3B30] active:opacity-60">Delete</button>
+              </div>
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    /*************************************************************************
+     * 9. INSIGHTS TAB (SVG DONUT, DELTA BARS, LEAK MAP)
+     *************************************************************************/
+    function setAnalyticsTimeframe(tf) {
+      state.analyticsTimeframe = tf;
+      renderInsightsTab();
+    }
+
+    function renderInsightsTab() {
+      ['daily', 'weekly', 'monthly'].forEach(tf => {
+        const btn = document.getElementById(`tf-${tf}`);
+        btn.className = state.analyticsTimeframe === tf
+          ? 'py-1.5 rounded-[7px] text-[12px] font-semibold bg-white text-black shadow-sm transition-all'
+          : 'py-1.5 rounded-[7px] text-[12px] font-semibold text-slate-600 transition-all';
+      });
+
+      const sel = parseDateISO(state.selectedDate);
+      let filtered = [];
+      let label = '';
+
+      if (state.analyticsTimeframe === 'daily') {
+        filtered = state.blocks.filter(b => b.date === state.selectedDate);
+        label = sel.toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric' });
+      } else if (state.analyticsTimeframe === 'weekly') {
+        const weekSet = new Set(getWeekDates(state.selectedDate));
+        filtered = state.blocks.filter(b => weekSet.has(b.date));
+        label = 'This Week (Mon – Sun)';
+      } else {
+        filtered = state.blocks.filter(b => {
+          const d = parseDateISO(b.date);
+          return d.getFullYear() === sel.getFullYear() && d.getMonth() === sel.getMonth();
+        });
+        label = sel.toLocaleDateString('en-US', { month: 'long', year: 'numeric' });
+      }
+
+      document.getElementById('insights-range-label').textContent = label;
+
+      const plannedByCat = {};
+      const actualByCat = {};
+      CATEGORY_LIST.forEach(c => { plannedByCat[c.id] = 0; actualByCat[c.id] = 0; });
+
+      filtered.forEach(b => {
+        const h = getBlockDurationHours(b);
+        if (b.blockType === 'planned') plannedByCat[b.category] += h;
+        else actualByCat[b.category] += h;
+      });
+
+      const totalPlanned = Object.values(plannedByCat).reduce((a, b) => a + b, 0);
+      const totalActual = Object.values(actualByCat).reduce((a, b) => a + b, 0);
+      const unintActual = actualByCat.unintentional || 0;
+
+      document.getElementById('hero-actual-hrs').textContent = `${totalActual.toFixed(1)}h`;
+      document.getElementById('hero-planned-hrs').textContent = `${totalPlanned.toFixed(1)}h`;
+      if (totalActual > 0) {
+        const score = Math.round(((totalActual - unintActual) / totalActual) * 100);
+        document.getElementById('hero-score').textContent = `${score}%`;
+        document.getElementById('hero-sub').textContent = `${unintActual.toFixed(1)}h unintentional drift`;
+      } else {
+        document.getElementById('hero-score').textContent = '—';
+        document.getElementById('hero-sub').textContent = 'Log actual blocks to score';
+      }
+
+      // 1. SVG Donut Chart
+      document.getElementById('donut-total-label').textContent = `${totalActual.toFixed(1)}h`;
+      const svg = document.getElementById('svg-donut');
+      const r = 60, cx = 80, cy = 80, circumference = 2 * Math.PI * r;
+
+      if (totalActual <= 0) {
+        svg.innerHTML = `<circle cx="${cx}" cy="${cy}" r="${r}" fill="none" stroke="#E5E5EA" stroke-width="20" />`;
+      } else {
+        let offset = 0;
+        svg.innerHTML = CATEGORY_LIST.map(cat => {
+          const val = actualByCat[cat.id];
+          if (val <= 0) return '';
+          const frac = val / totalActual;
+          const dash = Math.max(0, frac * circumference - 2);
+          const circle = `<circle cx="${cx}" cy="${cy}" r="${r}" fill="none" stroke="${cat.color}" stroke-width="20" stroke-dasharray="${dash} ${circumference}" stroke-dashoffset="${-offset}" stroke-linecap="butt" />`;
+          offset += frac * circumference;
+          return circle;
+        }).join('');
+      }
+
+      document.getElementById('donut-legend').innerHTML = CATEGORY_LIST.map(cat => {
+        const hrs = actualByCat[cat.id];
+        const pct = totalActual > 0 ? Math.round((hrs / totalActual) * 100) : 0;
+        return `
+          <div class="flex items-center justify-between text-[13px]">
+            <div class="flex items-center gap-2 min-w-0">
+              <span class="w-2.5 h-2.5 rounded-full shrink-0" style="background:${cat.color}"></span>
+              <span class="font-medium text-slate-700 truncate">${cat.name}</span>
+            </div>
+            <div class="flex items-center gap-2 shrink-0">
+              <span class="font-semibold text-black">${hrs.toFixed(1)}h</span>
+              <span class="w-8 text-right text-slate-400 text-[12px]">${pct}%</span>
+            </div>
+          </div>
+        `;
+      }).join('');
+
+      // 2. Planned vs Actual Horizontal Delta Bars
+      const maxBarVal = Math.max(1, ...CATEGORY_LIST.map(c => Math.max(plannedByCat[c.id], actualByCat[c.id])));
+      document.getElementById('delta-bars-container').innerHTML = CATEGORY_LIST.map(cat => {
+        const p = plannedByCat[cat.id];
+        const a = actualByCat[cat.id];
+        const delta = a - p;
+        const sign = delta > 0 ? '+' : '';
+        const pPct = (p / maxBarVal) * 100;
+        const aPct = (a / maxBarVal) * 100;
+
+        let deltaColor = 'text-slate-400';
+        if (Math.abs(delta) >= 0.05) {
+          deltaColor = cat.id === 'unintentional'
+            ? (delta > 0 ? 'text-[#FF3B30]' : 'text-[#34C759]')
+            : (delta > 0 ? 'text-[#34C759]' : 'text-amber-600');
+        }
+
+        return `
+          <div class="space-y-1">
+            <div class="flex items-center justify-between text-[12px]">
+              <span class="font-semibold text-black">${cat.name}</span>
+              <span class="font-bold ${deltaColor}">${Math.abs(delta) < 0.05 ? '0.0h' : `${sign}${delta.toFixed(1)}h`}</span>
+            </div>
+            <div class="space-y-1">
+              <div class="flex items-center gap-2">
+                <div class="flex-1 h-2 bg-[#F2F2F7] rounded-full overflow-hidden">
+                  <div class="h-full bg-slate-300 rounded-full" style="width:${pPct}%"></div>
+                </div>
+                <span class="w-9 text-right text-[11px] text-slate-400">${p.toFixed(1)}h</span>
+              </div>
+              <div class="flex items-center gap-2">
+                <div class="flex-1 h-2 bg-[#F2F2F7] rounded-full overflow-hidden">
+                  <div class="h-full rounded-full" style="width:${aPct}%; background:${cat.color}"></div>
+                </div>
+                <span class="w-9 text-right text-[11px] font-semibold text-black">${a.toFixed(1)}h</span>
+              </div>
+            </div>
+          </div>
+        `;
+      }).join('');
+
+      // 3. Unintentional Leak Map (6 AM – 11 PM)
+      const LEAK_START_HOUR = 6;
+      const LEAK_END_HOUR = 24;
+      const hourMins = {};
+      for (let h = LEAK_START_HOUR; h < LEAK_END_HOUR; h++) hourMins[h] = 0;
+
+      filtered
+        .filter(b => b.blockType === 'actual' && b.category === 'unintentional')
+        .forEach(b => {
+          const s = timeToMinutes(b.startTime);
+          const e = timeToMinutes(b.endTime);
+          for (let h = LEAK_START_HOUR; h < LEAK_END_HOUR; h++) {
+            hourMins[h] += Math.max(0, Math.min(e, (h + 1) * 60) - Math.max(s, h * 60));
+          }
+        });
+
+      const maxM = Math.max(...Object.values(hourMins), 0);
+      const peakH = maxM > 0 ? Object.keys(hourMins).find(h => hourMins[h] === maxM) : null;
+      const peakPill = document.getElementById('leak-peak-pill');
+      if (peakH !== null) {
+        peakPill.textContent = `Peak: ${formatHourLabel(Number(peakH))} (${Math.round(maxM)}m)`;
+        peakPill.className = 'text-[11px] font-semibold px-2.5 py-1 rounded-full bg-[#FF3B30]/12 text-[#FF3B30] shrink-0';
+      } else {
+        peakPill.textContent = 'Zero drift';
+        peakPill.className = 'text-[11px] font-semibold px-2.5 py-1 rounded-full bg-[#34C759]/12 text-[#1E8238] shrink-0';
+      }
+
+      document.getElementById('leak-heatmap-strip').innerHTML = Array.from({ length: LEAK_END_HOUR - LEAK_START_HOUR }, (_, i) => {
+        const h = LEAK_START_HOUR + i;
+        const m = hourMins[h];
+        const intensity = maxM > 0 ? m / maxM : 0;
+        const bg = m > 0 ? `rgba(239, 68, 68, ${(0.18 + intensity * 0.82).toFixed(2)})` : '#F2F2F7';
+        const txt = m > 0 && intensity > 0.5 ? 'text-white' : m > 0 ? 'text-[#B91C1C]' : 'text-slate-400';
+
+        return `
+          <div style="background:${bg}" class="rounded-xl py-2 px-1 text-center flex flex-col items-center justify-center">
+            <span class="text-[10px] font-bold ${txt}">${formatHourLabel(h).replace(' ', '')}</span>
+            <span class="text-[10px] font-medium ${txt} opacity-90">${m > 0 ? `${Math.round(m)}m` : '–'}</span>
+          </div>
+        `;
+      }).join('');
+    }
+
+    /*************************************************************************
+     * 10. SETTINGS, JSON BACKUP / RESTORE & INIT
+     *************************************************************************/
+    function openSettingsSheet() {
+      renderCloudSyncUI();
+      openSheetEl('settings-sheet');
+    }
+
+    function closeSettingsSheet() {
+      closeSheetEl('settings-sheet');
+    }
+
+    function exportJSONBackup() {
+      const dataStr = JSON.stringify({ blocks: state.blocks, tasks: state.tasks }, null, 2);
+      const blob = new Blob([dataStr], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `intentflow-backup-${getTodayISO()}.json`;
+      a.click();
+      URL.revokeObjectURL(url);
+      showToast('Backup exported');
+    }
+
+    function importJSONBackup(event) {
+      const file = event.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = (e) => {
+        try {
+          const parsed = JSON.parse(e.target.result);
+          if (Array.isArray(parsed.blocks) && Array.isArray(parsed.tasks)) {
+            state.blocks = parsed.blocks;
+            state.tasks = parsed.tasks;
+            saveState();
+            renderAll();
+            closeSettingsSheet();
+            showToast('Backup restored');
+          } else {
+            showToast('Invalid backup file');
+          }
+        } catch {
+          showToast('Could not read JSON file');
+        }
+      };
+      reader.readAsText(file);
+      event.target.value = '';
+    }
+
+    function resetSampleData() {
+      const sample = createSampleData();
+      state.blocks = sample.blocks;
+      state.tasks = sample.tasks;
+      state.selectedDate = getTodayISO();
+      saveState();
+      renderAll();
+      closeSettingsSheet();
+      showToast('Sample day restored');
+    }
+
+    function clearAllData() {
+      state.blocks = [];
+      state.tasks = [];
+      saveState();
+      renderAll();
+      closeSettingsSheet();
+      showToast('All data cleared');
+    }
+
+    function renderAll() {
+      const unscheduledCount = state.tasks.filter(t => !t.isCompleted && !t.assignedBlockId).length;
+      const badge = document.getElementById('nav-tasks-badge');
+      badge.textContent = unscheduledCount;
+      badge.classList.toggle('hidden', unscheduledCount === 0);
+
+      if (state.activeTab === 'timeline') renderTimeline();
+      else if (state.activeTab === 'tasks') renderTasksTab();
+      else renderInsightsTab();
+    }
+
+    window.addEventListener('DOMContentLoaded', () => {
+      loadState();
+      buildStaticTimelineSlots();
+      populateTimePickers();
+      switchTab('timeline');
+
+      // Auto-scroll 24-hour timeline to 7 AM on launch
+      const scroller = document.getElementById('timeline-scroll');
+      if (scroller) scroller.scrollTop = 7 * HOUR_HEIGHT;
+
+      // Initialize Supabase Cloud Sync
+      initSupabase();
+
+      // Pull latest cloud state whenever the app/tab regains focus
+      document.addEventListener('visibilitychange', () => {
+        if (document.visibilityState === 'visible' && syncState.user) {
+          pullFromCloud();
+        }
+      });
+
+      // Handle online / offline transitions
+      window.addEventListener('online', () => {
+        if (syncState.user) pullFromCloud();
+        else setSyncStatus('local');
+      });
+      window.addEventListener('offline', () => {
+        setSyncStatus('offline');
+      });
+
+      setInterval(updateCurrentTimeLine, 60000);
+    });
+  </script>
+</body>
+</html>
