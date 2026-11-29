@@ -156,6 +156,19 @@
     .ios-toast {
       animation: iosToastIn 0.24s cubic-bezier(0.2, 0.8, 0.2, 1) forwards;
     }
+
+    /* Drag-and-Drop & Resize Visual Feedback */
+    .block-dragging {
+      transform: scale(1.02);
+      box-shadow: 0 10px 24px rgba(0, 0, 0, 0.18);
+      z-index: 35 !important;
+      opacity: 0.95;
+      transition: box-shadow 0.15s ease, opacity 0.15s ease !important;
+    }
+    .col-drop-target {
+      background-color: rgba(0, 122, 255, 0.06) !important;
+      box-shadow: inset 0 0 0 2px rgba(0, 122, 255, 0.35);
+    }
   </style>
 </head>
 <body class="flex flex-col h-[100dvh] w-full max-w-[540px] mx-auto bg-[#F2F2F7] relative shadow-2xl">
@@ -185,7 +198,7 @@
       </div>
     </div>
 
-    <!-- Timeline Sub-Header: Date Switcher + Primary View Switcher + Mode Controls -->
+    <!-- Timeline Sub-Header: Date Switcher + Primary View Switcher + Mode Controls + Search -->
     <div id="timeline-subheader" class="mt-1.5 space-y-2">
       <div class="flex items-center justify-between gap-2">
         <div class="flex items-center gap-0.5 min-w-0">
@@ -234,6 +247,27 @@
       <div id="week-mode-bar" class="hidden grid grid-cols-2 p-[2px] rounded-[9px] bg-black/[0.05]">
         <button id="week-type-planned" onclick="setWeekBlockType('planned')" class="py-1 rounded-[7px] text-[11px] font-semibold transition-all">Planned</button>
         <button id="week-type-actual" onclick="setWeekBlockType('actual')" class="py-1 rounded-[7px] text-[11px] font-semibold transition-all">Actual</button>
+      </div>
+
+      <!-- Calendar Search Bar -->
+      <div class="relative">
+        <svg class="w-3.5 h-3.5 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.2">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-4.35-4.35m1.85-5.15a7 7 0 11-14 0 7 7 0 0114 0z" />
+        </svg>
+        <input
+          id="calendar-search-input"
+          type="text"
+          placeholder="Search events, notes, or categories..."
+          oninput="handleCalendarSearch(this.value)"
+          class="w-full bg-black/[0.05] rounded-[10px] pl-8 pr-8 py-1.5 text-[13px] text-black placeholder:text-slate-400 focus:outline-none focus:bg-white focus:ring-2 focus:ring-[#007AFF]/35 transition"
+        />
+        <button
+          id="calendar-search-clear"
+          type="button"
+          onclick="clearCalendarSearch()"
+          aria-label="Clear search"
+          class="hidden absolute right-2 top-1/2 -translate-y-1/2 w-5 h-5 rounded-full bg-black/15 text-white text-[11px] font-bold flex items-center justify-center active:opacity-70"
+        >&times;</button>
       </div>
     </div>
 
@@ -314,6 +348,9 @@
           <div id="month-agenda-list" class="space-y-2.5"></div>
         </div>
       </div>
+
+      <!-- === OVERLAY: CALENDAR SEARCH RESULTS === -->
+      <div id="calendar-search-results" class="hidden absolute inset-0 z-30 bg-[#F2F2F7] overflow-y-auto ios-scroll no-scrollbar px-4 py-3 space-y-2.5 pb-20"></div>
 
       <!-- Floating "+" Add Block Button -->
       <button id="fab-add-block" onclick="handleFabAddBlock()" class="absolute right-4 bottom-4 z-20 p-3.5 rounded-full bg-[#007AFF] active:scale-95 text-white shadow-lg shadow-[#007AFF]/35 flex items-center justify-center transition" aria-label="Add Time Block">
@@ -396,7 +433,7 @@
         <div>
           <span class="text-[12px] font-semibold uppercase tracking-wider text-slate-400">Intentionality Score</span>
           <div id="hero-score" class="text-[38px] font-bold tracking-tight text-black leading-none mt-1.5">—</div>
-          <p id="hero-sub" class="text-[13px] text-slate-500 mt-1.5">Non-unintentional actual time</p>
+          <p id="hero-sub" class="text-[13px] text-slate-500 mt-1.5">Non-unproductive actual time</p>
         </div>
         <div class="text-right space-y-1.5">
           <div class="px-3 py-1.5 rounded-xl bg-[#F2F2F7]">
@@ -445,11 +482,11 @@
         <div id="delta-bars-container" class="space-y-3.5 pt-1"></div>
       </div>
 
-      <!-- Unintentional Time Leak Map -->
+      <!-- Unproductive Leak Map -->
       <div class="bg-white rounded-2xl p-4 shadow-sm border border-black/[0.05] space-y-3">
         <div class="flex items-start justify-between gap-2">
           <div>
-            <h2 class="text-[16px] font-bold text-black">Unintentional Leak Map</h2>
+            <h2 class="text-[16px] font-bold text-black">Unproductive Leak Map</h2>
             <p class="text-[12px] text-slate-500">Hourly drift from 6 AM to 11 PM</p>
           </div>
           <span id="leak-peak-pill" class="text-[11px] font-semibold px-2.5 py-1 rounded-full bg-[#FF3B30]/10 text-[#FF3B30] shrink-0">
@@ -550,11 +587,11 @@
           <div id="sheet-time-pickers-row" class="grid grid-cols-2 gap-3 pt-1">
             <div>
               <label for="sheet-start-time" class="block text-[12px] font-semibold text-slate-400 mb-1">Starts</label>
-              <select id="sheet-start-time" class="w-full bg-[#F2F2F7] rounded-xl px-3 py-2.5 text-[15px] font-semibold text-black focus:outline-none"></select>
+              <select id="sheet-start-time" onchange="handleSheetStartTimeChange()" class="w-full bg-[#F2F2F7] rounded-xl px-3 py-2.5 text-[15px] font-semibold text-black focus:outline-none"></select>
             </div>
             <div>
               <label for="sheet-end-time" class="block text-[12px] font-semibold text-slate-400 mb-1">Ends</label>
-              <select id="sheet-end-time" class="w-full bg-[#F2F2F7] rounded-xl px-3 py-2.5 text-[15px] font-semibold text-black focus:outline-none"></select>
+              <select id="sheet-end-time" onchange="handleSheetEndTimeChange()" class="w-full bg-[#F2F2F7] rounded-xl px-3 py-2.5 text-[15px] font-semibold text-black focus:outline-none"></select>
             </div>
             <p id="sheet-time-error" class="hidden col-span-2 text-[12px] font-medium text-[#FF3B30]">End time must be after start time.</p>
           </div>
@@ -570,7 +607,14 @@
               <option value="weekdays">Weekdays (Mon–Fri)</option>
               <option value="weekly">Weekly</option>
               <option value="monthly">Monthly</option>
+              <option value="custom">Custom (Select Days)</option>
             </select>
+          </div>
+
+          <!-- Custom Days-of-Week Selector -->
+          <div id="sheet-custom-days-row" class="hidden pt-2 border-t border-black/[0.06] space-y-2">
+            <div class="text-[12px] font-medium text-slate-500">Repeat on</div>
+            <div id="sheet-custom-days-pills" class="grid grid-cols-7 gap-1.5"></div>
           </div>
 
           <div id="sheet-recurrence-end-row" class="hidden pt-2 border-t border-black/[0.06] flex items-center justify-between gap-3">
@@ -761,11 +805,11 @@
           <div id="cloud-sync-body" class="space-y-3"></div>
         </div>
 
-        <!-- NEW: App Updates Card -->
+        <!-- App Updates Card -->
         <div class="bg-white rounded-2xl p-4 space-y-3 border border-black/[0.04]">
           <div class="flex items-center justify-between">
             <div class="text-[12px] font-semibold uppercase tracking-wider text-slate-400">App Updates</div>
-            <span id="app-version-badge" class="text-[11px] font-semibold px-2.5 py-0.5 rounded-full bg-[#007AFF]/10 text-[#007AFF]">IntentFlow v2.2</span>
+            <span id="app-version-badge" class="text-[11px] font-semibold px-2.5 py-0.5 rounded-full bg-[#007AFF]/10 text-[#007AFF]">IntentFlow v2.3</span>
           </div>
 
           <p id="update-status-text" class="text-[12px] text-slate-500 leading-relaxed">
@@ -782,10 +826,9 @@
           </div>
         </div>
 
-        <!-- 3-Step Install on iPhone Guide (with Scattered Seeds Frosted-Glass Logo) -->
+        <!-- 3-Step Install on iPhone Guide -->
         <div class="bg-white rounded-2xl p-4 space-y-3 border border-black/[0.04]">
           <div class="flex items-center gap-3">
-            <!-- Inline Scattered Seeds Frosted-Glass App Icon Mark -->
             <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 180 180" class="w-11 h-11 rounded-[12px] shadow-sm shrink-0" aria-hidden="true">
               <defs>
                 <linearGradient id="if-bg" x1="0%" y1="0%" x2="100%" y2="100%">
@@ -920,7 +963,7 @@
     const SUPABASE_ANON_KEY = 'sb_publishable_K7FmWRaMVrXeTtVqK3Gx_A_BOYtUigH';
     const CREDS_STORAGE_KEY = 'intentflow_supabase_creds_v1';
     const STORAGE_KEY = 'intentflow_ios_pwa_v1';
-    const APP_VERSION = '2.2';
+    const APP_VERSION = '2.3';
 
     /*************************************************************************
      * 1. CONSTANTS, CATEGORIES & PRIORITY META
@@ -929,6 +972,16 @@
     const END_HOUR = 24;
     const HOUR_HEIGHT = 60;
     const WEEK_HOUR_HEIGHT = 48;
+
+    const CUSTOM_WEEKDAYS = [
+      { day: 1, label: 'M', short: 'Mon' },
+      { day: 2, label: 'T', short: 'Tue' },
+      { day: 3, label: 'W', short: 'Wed' },
+      { day: 4, label: 'T', short: 'Thu' },
+      { day: 5, label: 'F', short: 'Fri' },
+      { day: 6, label: 'S', short: 'Sat' },
+      { day: 0, label: 'S', short: 'Sun' }
+    ];
 
     // Exact internal IDs preserved for 100% backward compatibility with Supabase data
     const CATEGORIES = {
@@ -952,9 +1005,9 @@
         id: 'relationships',
         name: 'Relationships',
         short: 'Relations',
-        color: '#10B981',
-        softBg: 'rgba(16, 185, 129, 0.12)',
-        text: '#047857'
+        color: '#EAB308',
+        softBg: 'rgba(234, 179, 8, 0.16)',
+        text: '#A16207'
       },
       downtime: {
         id: 'downtime',
@@ -966,8 +1019,8 @@
       },
       unintentional: {
         id: 'unintentional',
-        name: 'Unintentional Time',
-        short: 'Unintentional',
+        name: 'Unproductive',
+        short: 'Unproductive',
         color: '#EF4444',
         softBg: 'rgba(239, 68, 68, 0.11)',
         text: '#B91C1C'
@@ -983,7 +1036,7 @@
     };
 
     /*************************************************************************
-     * 2. DATE, TIME & RECURRENCE HELPERS
+     * 2. DATE, TIME, RECURRENCE, TASK-LINK & OVERLAP LAYOUT HELPERS
      *************************************************************************/
     function formatDateISO(date) {
       const y = date.getFullYear();
@@ -1084,7 +1137,7 @@
 
     /**
      * Expands master blocks for a given ISO date, supporting Daily, Weekdays,
-     * Weekly, and Monthly recurrence along with end dates and excludedDates.
+     * Weekly, Monthly, and Custom weekday recurrence along with end dates and excludedDates.
      */
     function getBlocksForDate(isoDate) {
       const targetDate = parseDateISO(isoDate);
@@ -1120,6 +1173,8 @@
         } else if (rec === 'monthly') {
           const desiredDom = Math.min(startDate.getDate(), targetDaysInMonth);
           matches = targetDayOfMonth === desiredDom;
+        } else if (rec === 'custom') {
+          matches = Array.isArray(b.recurrenceDays) && b.recurrenceDays.includes(targetDayOfWeek);
         }
 
         if (matches) {
@@ -1135,6 +1190,103 @@
       return results;
     }
 
+    /**
+     * Multi-block task linking helpers (backward compatible with legacy assignedBlockId)
+     */
+    function getTaskBlockIds(t) {
+      const ids = [];
+      if (Array.isArray(t.assignedBlockIds)) {
+        t.assignedBlockIds.forEach(id => {
+          if (id && !ids.includes(id)) ids.push(id);
+        });
+      }
+      if (t.assignedBlockId && !ids.includes(t.assignedBlockId)) {
+        ids.push(t.assignedBlockId);
+      }
+      return ids;
+    }
+
+    function isTaskLinkedToBlock(t, blockId) {
+      if (!blockId) return false;
+      return getTaskBlockIds(t).includes(blockId);
+    }
+
+    function linkTaskToBlock(t, blockId) {
+      if (!blockId) return;
+      const ids = getTaskBlockIds(t);
+      if (!ids.includes(blockId)) ids.push(blockId);
+      t.assignedBlockIds = ids;
+      t.assignedBlockId = ids[0] || null;
+    }
+
+    function unlinkTaskFromBlock(t, blockId) {
+      const ids = getTaskBlockIds(t).filter(id => id !== blockId);
+      t.assignedBlockIds = ids;
+      t.assignedBlockId = ids[0] || null;
+    }
+
+    function setTaskPrimaryBlock(t, blockId) {
+      t.assignedBlockIds = blockId ? [blockId] : [];
+      t.assignedBlockId = blockId || null;
+    }
+
+    /**
+     * Clusters overlapping timed blocks and assigns side-by-side column indices
+     */
+    function layoutOverlappingBlocks(blocks) {
+      const items = blocks.map(b => {
+        const startM = Math.max(START_HOUR * 60, timeToMinutes(b.startTime));
+        const endM = Math.min(END_HOUR * 60, Math.max(startM + 15, timeToMinutes(b.endTime)));
+        return { block: b, startM, endM, col: 0, totalCols: 1 };
+      }).sort((a, b) => a.startM - b.startM || b.endM - a.endM);
+
+      const clusters = [];
+      let currentCluster = [];
+      let clusterEnd = -1;
+
+      for (const item of items) {
+        if (currentCluster.length === 0) {
+          currentCluster.push(item);
+          clusterEnd = item.endM;
+        } else if (item.startM < clusterEnd) {
+          currentCluster.push(item);
+          clusterEnd = Math.max(clusterEnd, item.endM);
+        } else {
+          clusters.push(currentCluster);
+          currentCluster = [item];
+          clusterEnd = item.endM;
+        }
+      }
+      if (currentCluster.length > 0) clusters.push(currentCluster);
+
+      const laidOut = [];
+      for (const cluster of clusters) {
+        const colEnds = [];
+        for (const item of cluster) {
+          let assigned = -1;
+          for (let c = 0; c < colEnds.length; c++) {
+            if (colEnds[c] <= item.startM) {
+              assigned = c;
+              colEnds[c] = item.endM;
+              break;
+            }
+          }
+          if (assigned === -1) {
+            assigned = colEnds.length;
+            colEnds.push(item.endM);
+          }
+          item.col = assigned;
+        }
+        const totalCols = Math.max(1, colEnds.length);
+        for (const item of cluster) {
+          item.totalCols = totalCols;
+          laidOut.push(item);
+        }
+      }
+
+      return laidOut;
+    }
+
     /*************************************************************************
      * 3. STATE, NORMALIZATION, SAMPLE DATA & SINGLE saveState()
      *************************************************************************/
@@ -1148,6 +1300,7 @@
       calendarView: 'day',          // 'day' | 'week' | 'month'
       timelineMode: 'split',        // 'split' | 'planned' | 'actual'
       weekBlockType: 'planned',     // 'planned' | 'actual'
+      calendarSearch: '',
       taskFilter: 'unscheduled',    // 'unscheduled' | 'scheduled' | 'completed'
       taskSearch: '',
       taskSort: 'priority',         // 'priority' | 'dueDate' | 'newest'
@@ -1176,17 +1329,22 @@
       blockType: 'planned',
       category: 'lifeManagement',
       allDay: false,
+      durationMins: 60,
+      customDays: [],
       pendingTaskIds: []
     };
 
-    let pendingRecurrenceAction = null; // 'save' | 'delete'
+    let pendingRecurrenceAction = null; // 'save' | 'delete' | 'drag'
+    let pendingDragUpdate = null;
+    let suppressNextClick = false;
+    let dragState = null;
 
     let taskSheetState = {
       taskId: null,
       priority: 'none',
       category: '',
       subtasks: [],
-      assignedBlockId: null
+      assignedBlockIds: []
     };
 
     let assignTaskId = null;
@@ -1205,25 +1363,43 @@
         allDay: Boolean(b.allDay),
         recurrence: b.recurrence || 'none',
         recurrenceEnd: b.recurrenceEnd || '',
+        recurrenceDays: Array.isArray(b.recurrenceDays)
+          ? [...new Set(b.recurrenceDays.map(Number).filter(d => Number.isInteger(d) && d >= 0 && d <= 6))]
+          : [],
         excludedDates: Array.isArray(b.excludedDates) ? b.excludedDates : []
       }));
 
-      state.tasks = (state.tasks || []).map(t => ({
-        id: t.id || generateId('tsk'),
-        title: t.title || 'Untitled Task',
-        defaultCategory: t.defaultCategory && CATEGORIES[t.defaultCategory] ? t.defaultCategory : null,
-        isCompleted: Boolean(t.isCompleted),
-        assignedBlockId: t.assignedBlockId || null,
-        priority: PRIORITIES[t.priority] ? t.priority : 'none',
-        dueDate: t.dueDate || '',
-        notes: t.notes || '',
-        subtasks: Array.isArray(t.subtasks) ? t.subtasks.map(st => ({
-          id: st.id || generateId('sub'),
-          title: st.title || '',
-          done: Boolean(st.done)
-        })) : [],
-        createdAt: t.createdAt || new Date().toISOString()
-      }));
+      const validBlockIds = new Set(state.blocks.map(b => b.id));
+
+      state.tasks = (state.tasks || []).map(t => {
+        const rawIds = [];
+        if (Array.isArray(t.assignedBlockIds)) {
+          t.assignedBlockIds.forEach(id => {
+            if (id && validBlockIds.has(id) && !rawIds.includes(id)) rawIds.push(id);
+          });
+        }
+        if (t.assignedBlockId && validBlockIds.has(t.assignedBlockId) && !rawIds.includes(t.assignedBlockId)) {
+          rawIds.push(t.assignedBlockId);
+        }
+
+        return {
+          id: t.id || generateId('tsk'),
+          title: t.title || 'Untitled Task',
+          defaultCategory: t.defaultCategory && CATEGORIES[t.defaultCategory] ? t.defaultCategory : null,
+          isCompleted: Boolean(t.isCompleted),
+          assignedBlockIds: rawIds,
+          assignedBlockId: rawIds[0] || null,
+          priority: PRIORITIES[t.priority] ? t.priority : 'none',
+          dueDate: t.dueDate || '',
+          notes: t.notes || '',
+          subtasks: Array.isArray(t.subtasks) ? t.subtasks.map(st => ({
+            id: st.id || generateId('sub'),
+            title: st.title || '',
+            done: Boolean(st.done)
+          })) : [],
+          createdAt: t.createdAt || new Date().toISOString()
+        };
+      });
     }
 
     function createSampleData() {
@@ -1246,6 +1422,7 @@
           allDay: Boolean(extra.allDay),
           recurrence: extra.recurrence || 'none',
           recurrenceEnd: extra.recurrenceEnd || '',
+          recurrenceDays: extra.recurrenceDays || [],
           excludedDates: []
         });
         return id;
@@ -1272,7 +1449,7 @@
       tasks.push(
         {
           id: generateId('tsk'), title: 'Finish project milestone spec', defaultCategory: 'lifeManagement',
-          isCompleted: true, assignedBlockId: bPlan2, priority: 'high', dueDate: today,
+          isCompleted: true, assignedBlockIds: [bPlan2], assignedBlockId: bPlan2, priority: 'high', dueDate: today,
           notes: 'Review acceptance criteria before sending.', subtasks: [
             { id: generateId('sub'), title: 'Draft timeline', done: true },
             { id: generateId('sub'), title: 'Share with team', done: true }
@@ -1280,7 +1457,7 @@
         },
         {
           id: generateId('tsk'), title: 'Send weekly status update', defaultCategory: 'lifeManagement',
-          isCompleted: false, assignedBlockId: bPlan2, priority: 'high', dueDate: today,
+          isCompleted: false, assignedBlockIds: [bPlan2], assignedBlockId: bPlan2, priority: 'high', dueDate: today,
           notes: '', subtasks: [
             { id: generateId('sub'), title: 'Summarize completed tasks', done: true },
             { id: generateId('sub'), title: 'List next week goals', done: false }
@@ -1288,17 +1465,17 @@
         },
         {
           id: generateId('tsk'), title: 'Write 3 gratitude notes', defaultCategory: 'reflection',
-          isCompleted: true, assignedBlockId: bPlan1, priority: 'low', dueDate: today,
+          isCompleted: true, assignedBlockIds: [bPlan1], assignedBlockId: bPlan1, priority: 'low', dueDate: today,
           notes: '', subtasks: [], createdAt: nowIso
         },
         {
           id: generateId('tsk'), title: 'Book weekend dinner table', defaultCategory: 'relationships',
-          isCompleted: false, assignedBlockId: null, priority: 'medium', dueDate: tomorrow,
+          isCompleted: false, assignedBlockIds: [], assignedBlockId: null, priority: 'medium', dueDate: tomorrow,
           notes: 'Check patio seating availability.', subtasks: [], createdAt: nowIso
         },
         {
           id: generateId('tsk'), title: 'Organize desk & receipts', defaultCategory: 'lifeManagement',
-          isCompleted: false, assignedBlockId: null, priority: 'low', dueDate: '',
+          isCompleted: false, assignedBlockIds: [], assignedBlockId: null, priority: 'low', dueDate: '',
           notes: '', subtasks: [], createdAt: nowIso
         }
       );
@@ -1357,7 +1534,7 @@
     }
 
     /*************************************************************************
-     * 3B. SUPABASE AUTOMATIC CLOUD SYNC ENGINE
+     * 3B. SUPABASE AUTOMATIC CLOUD SYNC ENGINE (WITH CLOUD-FIRST GUARDRAILS)
      *************************************************************************/
     function getSupabaseCredentials() {
       const hasHardcoded =
@@ -1772,25 +1949,21 @@
       }
 
       try {
-        // 1. Clear Cache Storage entries if supported
         if ('caches' in window && window.caches) {
           const keys = await window.caches.keys();
           await Promise.all(keys.map(k => window.caches.delete(k)));
         }
 
-        // 2. Unregister any active service workers
         if ('serviceWorker' in navigator) {
           const regs = await navigator.serviceWorker.getRegistrations();
           await Promise.all(regs.map(r => r.unregister()));
         }
 
-        // 3. Fetch latest HTML bypassing browser/PWA HTTP cache
         const fetchUrl = `${window.location.pathname || '/'}?update_check=${Date.now()}`;
         const response = await fetch(fetchUrl, { cache: 'no-store' });
         if (!response.ok) throw new Error(`HTTP ${response.status}`);
         const htmlText = await response.text();
 
-        // 4. Compare APP_VERSION
         const match = htmlText.match(/const APP_VERSION\s*=\s*['"]([^'"]+)['"]/);
         const remoteVersion = match ? match[1] : null;
 
@@ -1939,7 +2112,7 @@
     }
 
     /*************************************************************************
-     * 6. TIMELINE RENDERING (DAY, WEEK & MONTH VIEWS)
+     * 6. TIMELINE RENDERING (DAY, WEEK, MONTH & SEARCH)
      *************************************************************************/
     function buildStaticTimelineSlots() {
       const ruler = document.getElementById('hour-ruler');
@@ -1961,31 +2134,46 @@
 
     function renderBlocksInColumn(containerId, blocks) {
       const container = document.getElementById(containerId);
-      container.innerHTML = blocks.map(b => {
+      const laidOut = layoutOverlappingBlocks(blocks);
+
+      container.innerHTML = laidOut.map(({ block: b, startM, endM, col, totalCols }) => {
         const cat = CATEGORIES[b.category] || CATEGORIES.lifeManagement;
-        const startM = Math.max(START_HOUR * 60, timeToMinutes(b.startTime));
-        const endM = Math.min(END_HOUR * 60, timeToMinutes(b.endTime));
         const top = (startM - START_HOUR * 60) * (HOUR_HEIGHT / 60);
         const height = Math.max(26, (endM - startM) * (HOUR_HEIGHT / 60) - 2);
 
-        const linked = state.tasks.filter(t => t.assignedBlockId === b.masterId);
+        const linked = state.tasks.filter(t => isTaskLinkedToBlock(t, b.masterId));
         const done = linked.filter(t => t.isCompleted).length;
         const isRec = b.recurrence && b.recurrence !== 'none';
+        const leftCss = `calc(${(col / totalCols) * 100}% + 2px)`;
+        const widthCss = `calc(${(1 / totalCols) * 100}% - 4px)`;
 
         return `
           <div
-            onclick="openBlockSheet({ id: '${b.masterId}', instanceDate: '${b.instanceDate}' })"
+            data-block-el="1"
+            data-view="day"
+            data-block-id="${b.masterId}"
+            data-instance-date="${b.instanceDate}"
+            data-block-type="${b.blockType}"
+            data-start-m="${startM}"
+            data-end-m="${endM}"
+            data-recurring="${isRec ? '1' : '0'}"
+            onclick="if(suppressNextClick) return; openBlockSheet({ id: '${b.masterId}', instanceDate: '${b.instanceDate}' })"
             style="
               top: ${top + 1}px;
               height: ${height}px;
-              left: 3px;
-              right: 3px;
+              left: ${leftCss};
+              width: ${widthCss};
               background-color: ${cat.softBg};
               border-left: 3.5px solid ${cat.color};
+              color: ${cat.text};
             "
-            class="pointer-events-auto absolute rounded-[10px] px-2 py-1 overflow-hidden active:scale-[0.98] transition-transform cursor-pointer flex flex-col justify-between"
+            class="pointer-events-auto absolute rounded-[10px] px-2 py-1 overflow-hidden active:scale-[0.98] transition-transform cursor-grab flex flex-col justify-between select-none"
           >
-            <div class="flex items-start justify-between gap-1 min-w-0">
+            <div data-resize="top" style="touch-action:none;" class="absolute top-0 left-0 right-0 h-[8px] cursor-ns-resize z-10 flex items-start justify-center pt-[2px]">
+              <span class="w-5 h-[2px] rounded-full bg-current opacity-25"></span>
+            </div>
+
+            <div class="flex items-start justify-between gap-1 min-w-0 pointer-events-none pt-0.5">
               <span class="text-[12px] font-semibold leading-tight truncate flex items-center gap-1" style="color: ${cat.text}">
                 ${isRec ? `<span class="text-[11px] opacity-80" title="Recurring">&#8635;</span>` : ''}
                 <span class="truncate">${escapeHTML(b.title)}</span>
@@ -1996,7 +2184,11 @@
                 </span>
               ` : ''}
             </div>
-            ${height >= 42 ? `<span class="text-[10px] font-medium text-slate-500">${b.startTime}–${b.endTime}</span>` : ''}
+            ${height >= 42 ? `<span class="text-[10px] font-medium text-slate-500 pointer-events-none pb-0.5">${b.startTime}–${b.endTime}</span>` : ''}
+
+            <div data-resize="bottom" style="touch-action:none;" class="absolute bottom-0 left-0 right-0 h-[8px] cursor-ns-resize z-10 flex items-end justify-center pb-[2px]">
+              <span class="w-5 h-[2px] rounded-full bg-current opacity-25"></span>
+            </div>
           </div>
         `;
       }).join('');
@@ -2055,11 +2247,134 @@
       document.getElementById('timeline-day-view').classList.toggle('hidden', state.calendarView !== 'day');
       document.getElementById('timeline-week-view').classList.toggle('hidden', state.calendarView !== 'week');
       document.getElementById('timeline-month-view').classList.toggle('hidden', state.calendarView !== 'month');
-      document.getElementById('fab-add-block').classList.toggle('hidden', state.calendarView === 'month');
+      const hasSearch = (state.calendarSearch || '').trim().length > 0;
+      document.getElementById('fab-add-block').classList.toggle('hidden', state.calendarView === 'month' || hasSearch);
 
       if (state.calendarView === 'day') renderDayView();
       else if (state.calendarView === 'week') renderWeekView();
       else renderMonthView();
+
+      renderCalendarSearchResults();
+    }
+
+    function formatRecurrenceBadge(b) {
+      const rec = b.recurrence || 'none';
+      if (rec === 'none') return '';
+      if (rec === 'daily') return 'Daily';
+      if (rec === 'weekdays') return 'Weekdays';
+      if (rec === 'weekly') return 'Weekly';
+      if (rec === 'monthly') return 'Monthly';
+      if (rec === 'custom') {
+        const days = Array.isArray(b.recurrenceDays) ? b.recurrenceDays : [];
+        const names = CUSTOM_WEEKDAYS.filter(w => days.includes(w.day)).map(w => w.short);
+        return names.length > 0 ? names.join(', ') : 'Custom';
+      }
+      return rec;
+    }
+
+    function handleCalendarSearch(val) {
+      state.calendarSearch = val || '';
+      const clearBtn = document.getElementById('calendar-search-clear');
+      if (clearBtn) clearBtn.classList.toggle('hidden', state.calendarSearch.length === 0);
+      const hasSearch = state.calendarSearch.trim().length > 0;
+      document.getElementById('fab-add-block').classList.toggle('hidden', state.calendarView === 'month' || hasSearch);
+      renderCalendarSearchResults();
+    }
+
+    function clearCalendarSearch() {
+      state.calendarSearch = '';
+      const input = document.getElementById('calendar-search-input');
+      if (input) input.value = '';
+      const clearBtn = document.getElementById('calendar-search-clear');
+      if (clearBtn) clearBtn.classList.add('hidden');
+      document.getElementById('fab-add-block').classList.toggle('hidden', state.calendarView === 'month');
+      renderCalendarSearchResults();
+    }
+
+    function renderCalendarSearchResults() {
+      const overlay = document.getElementById('calendar-search-results');
+      if (!overlay) return;
+      const q = (state.calendarSearch || '').trim().toLowerCase();
+      if (!q) {
+        overlay.classList.add('hidden');
+        overlay.innerHTML = '';
+        return;
+      }
+
+      overlay.classList.remove('hidden');
+
+      const matches = state.blocks.filter(b => {
+        const cat = CATEGORIES[b.category] || CATEGORIES.lifeManagement;
+        return (
+          (b.title && b.title.toLowerCase().includes(q)) ||
+          (b.notes && b.notes.toLowerCase().includes(q)) ||
+          cat.name.toLowerCase().includes(q) ||
+          cat.short.toLowerCase().includes(q)
+        );
+      }).sort((a, b) => {
+        const dCmp = (b.date || '').localeCompare(a.date || '');
+        if (dCmp !== 0) return dCmp;
+        return timeToMinutes(a.startTime) - timeToMinutes(b.startTime);
+      });
+
+      if (matches.length === 0) {
+        overlay.innerHTML = `
+          <div class="bg-white rounded-2xl p-8 text-center text-[13px] text-slate-400 border border-black/[0.04]">
+            No events matching "${escapeHTML(state.calendarSearch.trim())}".
+          </div>
+        `;
+        return;
+      }
+
+      overlay.innerHTML = `
+        <div class="text-[11px] font-semibold uppercase tracking-wider text-slate-400 px-1">
+          ${matches.length} matching event${matches.length === 1 ? '' : 's'}
+        </div>
+        ${matches.map(b => {
+          const cat = CATEGORIES[b.category] || CATEGORIES.lifeManagement;
+          const dateLabel = parseDateISO(b.date).toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric', year: 'numeric' });
+          const recLabel = formatRecurrenceBadge(b);
+          const linked = state.tasks.filter(t => isTaskLinkedToBlock(t, b.id));
+          return `
+            <button type="button" onclick="openCalendarSearchResult('${b.id}')" class="w-full bg-white rounded-2xl p-3 border border-black/[0.04] shadow-sm flex items-center justify-between gap-3 text-left active:bg-black/5 transition">
+              <div class="flex items-center gap-3 min-w-0">
+                <span class="w-1.5 h-10 rounded-full shrink-0" style="background:${cat.color}"></span>
+                <div class="min-w-0">
+                  <div class="text-[14px] font-semibold text-black truncate">${escapeHTML(b.title)}</div>
+                  <div class="text-[12px] text-slate-500 flex flex-wrap items-center gap-x-1.5 gap-y-0.5 mt-0.5">
+                    <span>${dateLabel}</span>
+                    <span>&bull;</span>
+                    <span>${b.allDay ? 'All Day' : `${b.startTime}–${b.endTime}`}</span>
+                    ${recLabel ? `<span class="text-[#007AFF] font-semibold">&#8635; ${escapeHTML(recLabel)}</span>` : ''}
+                    ${linked.length > 0 ? `<span class="text-slate-600 font-semibold">&#10003; ${linked.filter(t => t.isCompleted).length}/${linked.length}</span>` : ''}
+                  </div>
+                </div>
+              </div>
+              <span class="text-[10px] font-bold uppercase px-2 py-0.5 rounded-full shrink-0 ${b.blockType === 'actual' ? 'bg-[#007AFF]/12 text-[#007AFF]' : 'bg-slate-100 text-slate-600'}">
+                ${b.blockType}
+              </span>
+            </button>
+          `;
+        }).join('')}
+      `;
+    }
+
+    function openCalendarSearchResult(blockId) {
+      const b = state.blocks.find(x => x.id === blockId);
+      if (!b) return;
+      state.selectedDate = b.date;
+      state.calendarView = 'day';
+      clearCalendarSearch();
+      renderTimeline();
+
+      if (!b.allDay) {
+        const scroller = document.getElementById('timeline-scroll');
+        if (scroller) {
+          const targetY = Math.max(0, (timeToMinutes(b.startTime) / 60 - 1) * HOUR_HEIGHT);
+          scroller.scrollTop = targetY;
+        }
+      }
+      openBlockSheet({ id: b.id, instanceDate: b.date });
     }
 
     function renderDayView() {
@@ -2225,20 +2540,29 @@
           slots += `<div class="week-hour-slot active:bg-black/5" onclick="openBlockSheet({ date: '${iso}', blockType: '${state.weekBlockType}', startTime: '${s}', endTime: '${e}' })"></div>`;
         }
 
-        const blocksHtml = timed.map(b => {
+        const blocksHtml = layoutOverlappingBlocks(timed).map(({ block: b, startM, endM, col, totalCols }) => {
           const cat = CATEGORIES[b.category] || CATEGORIES.lifeManagement;
-          const startM = timeToMinutes(b.startTime);
-          const endM = timeToMinutes(b.endTime);
           const top = startM * (WEEK_HOUR_HEIGHT / 60);
           const height = Math.max(18, (endM - startM) * (WEEK_HOUR_HEIGHT / 60) - 1);
           const isRec = b.recurrence && b.recurrence !== 'none';
+          const leftCss = `calc(${(col / totalCols) * 100}% + 1px)`;
+          const widthCss = `calc(${(1 / totalCols) * 100}% - 2px)`;
           return `
             <div
-              onclick="event.stopPropagation(); openBlockSheet({ id: '${b.masterId}', instanceDate: '${b.instanceDate}' })"
-              style="top:${top}px; height:${height}px; left:1px; right:1px; background:${cat.softBg}; border-left:2.5px solid ${cat.color}; color:${cat.text};"
-              class="absolute rounded-[5px] px-1 py-0.5 overflow-hidden cursor-pointer active:opacity-75 text-[9px] font-semibold leading-tight"
+              data-block-el="1"
+              data-view="week"
+              data-block-id="${b.masterId}"
+              data-instance-date="${b.instanceDate}"
+              data-block-type="${b.blockType}"
+              data-start-m="${startM}"
+              data-end-m="${endM}"
+              data-recurring="${isRec ? '1' : '0'}"
+              onclick="event.stopPropagation(); if(suppressNextClick) return; openBlockSheet({ id: '${b.masterId}', instanceDate: '${b.instanceDate}' })"
+              style="top:${top}px; height:${height}px; left:${leftCss}; width:${widthCss}; background:${cat.softBg}; border-left:2.5px solid ${cat.color}; color:${cat.text};"
+              class="absolute rounded-[5px] px-1 py-0.5 overflow-hidden cursor-grab active:opacity-75 text-[9px] font-semibold leading-tight select-none"
             >
-              <div class="truncate">${isRec ? '&#8635; ' : ''}${escapeHTML(b.title)}</div>
+              <div class="truncate pointer-events-none">${isRec ? '&#8635; ' : ''}${escapeHTML(b.title)}</div>
+              <div data-resize="bottom" style="touch-action:none;" class="absolute bottom-0 left-0 right-0 h-[6px] cursor-ns-resize z-10"></div>
             </div>
           `;
         }).join('');
@@ -2374,8 +2698,9 @@
           ab.startTime === pb.startTime && ab.endTime === pb.endTime
         );
         if (!exists) {
+          const newActualId = generateId('blk');
           state.blocks.push({
-            id: generateId('blk'),
+            id: newActualId,
             date: state.selectedDate,
             blockType: 'actual',
             title: pb.title,
@@ -2386,7 +2711,14 @@
             allDay: pb.allDay,
             recurrence: 'none',
             recurrenceEnd: '',
+            recurrenceDays: [],
             excludedDates: []
+          });
+          // Preserve linked to-dos on the newly created Actual block as well
+          state.tasks.forEach(t => {
+            if (isTaskLinkedToBlock(t, pb.masterId)) {
+              linkTaskToBlock(t, newActualId);
+            }
           });
           added++;
         }
@@ -2394,6 +2726,271 @@
       saveState();
       renderAll();
       showToast(added > 0 ? `Cloned ${added} block${added > 1 ? 's' : ''} to Actual` : 'Actual already matches Plan');
+    }
+
+    /*************************************************************************
+     * 6B. DRAG-AND-DROP (MOVE) & PULL-AND-STRETCH (RESIZE) ENGINE
+     *************************************************************************/
+    function initTimelineDragAndResize() {
+      const dayView = document.getElementById('timeline-day-view');
+      const weekView = document.getElementById('timeline-week-view');
+
+      const onPointerDown = (e) => {
+        if (e.button !== undefined && e.button !== 0) return;
+        const blockEl = e.target.closest('[data-block-el="1"]');
+        if (!blockEl) return;
+
+        const resizeTarget = e.target.closest('[data-resize]');
+        const mode = resizeTarget
+          ? (resizeTarget.getAttribute('data-resize') === 'top' ? 'resize-top' : 'resize-bottom')
+          : 'move';
+
+        const view = blockEl.getAttribute('data-view');
+        const hourHeight = view === 'week' ? WEEK_HOUR_HEIGHT : HOUR_HEIGHT;
+        const origStartM = parseInt(blockEl.getAttribute('data-start-m'), 10) || 0;
+        const origEndM = parseInt(blockEl.getAttribute('data-end-m'), 10) || (origStartM + 60);
+
+        dragState = {
+          el: blockEl,
+          masterId: blockEl.getAttribute('data-block-id'),
+          instanceDate: blockEl.getAttribute('data-instance-date'),
+          origBlockType: blockEl.getAttribute('data-block-type'),
+          targetBlockType: blockEl.getAttribute('data-block-type'),
+          isRecurring: blockEl.getAttribute('data-recurring') === '1',
+          view,
+          hourHeight,
+          mode,
+          origStartM,
+          origEndM,
+          curStartM: origStartM,
+          curEndM: origEndM,
+          startX: e.clientX,
+          startY: e.clientY,
+          pointerId: e.pointerId,
+          pointerType: e.pointerType || 'mouse',
+          active: false,
+          holdTimer: null,
+          badgeEl: null,
+          scrollEl: document.getElementById(view === 'week' ? 'week-scroll' : 'timeline-scroll')
+        };
+
+        if (mode !== 'move') {
+          e.preventDefault();
+          e.stopPropagation();
+          activateDrag();
+        } else if (dragState.pointerType === 'touch') {
+          dragState.holdTimer = setTimeout(() => {
+            if (dragState && !dragState.active) {
+              activateDrag();
+            }
+          }, 220);
+        }
+      };
+
+      const activateDrag = () => {
+        if (!dragState || dragState.active) return;
+        dragState.active = true;
+        clearTimeout(dragState.holdTimer);
+        dragState.holdTimer = null;
+
+        dragState.el.classList.add('block-dragging');
+        if (dragState.scrollEl) {
+          dragState.scrollEl.style.overflowY = 'hidden';
+          dragState.scrollEl.style.touchAction = 'none';
+        }
+
+        const badge = document.createElement('div');
+        badge.className = 'absolute -top-6 left-1/2 -translate-x-1/2 px-2 py-0.5 rounded-full bg-black/85 text-white text-[10px] font-bold whitespace-nowrap shadow-md pointer-events-none z-40';
+        badge.textContent = `${minutesToTime(dragState.curStartM)} – ${minutesToTime(dragState.curEndM)}`;
+        dragState.el.style.overflow = 'visible';
+        dragState.el.appendChild(badge);
+        dragState.badgeEl = badge;
+
+        if (navigator.vibrate) {
+          try { navigator.vibrate(12); } catch (_) {}
+        }
+      };
+
+      const onPointerMove = (e) => {
+        if (!dragState) return;
+        const dx = e.clientX - dragState.startX;
+        const dy = e.clientY - dragState.startY;
+
+        if (!dragState.active) {
+          if (dragState.pointerType === 'mouse' && Math.hypot(dx, dy) > 5) {
+            activateDrag();
+          } else if (dragState.pointerType === 'touch' && Math.hypot(dx, dy) > 8) {
+            clearTimeout(dragState.holdTimer);
+            dragState = null;
+            return;
+          } else {
+            return;
+          }
+        }
+
+        e.preventDefault();
+        const deltaMins = Math.round(((dy / dragState.hourHeight) * 60) / 15) * 15;
+        let newStart = dragState.origStartM;
+        let newEnd = dragState.origEndM;
+
+        if (dragState.mode === 'move') {
+          const duration = dragState.origEndM - dragState.origStartM;
+          newStart = Math.max(0, Math.min(1440 - duration, dragState.origStartM + deltaMins));
+          newEnd = newStart + duration;
+
+          // Allow horizontal drag between Planned & Actual in Day Split view
+          if (dragState.view === 'day' && state.timelineMode === 'split') {
+            const colP = document.getElementById('col-planned');
+            const colA = document.getElementById('col-actual');
+            const rectP = colP.getBoundingClientRect();
+            const rectA = colA.getBoundingClientRect();
+            colP.classList.remove('col-drop-target');
+            colA.classList.remove('col-drop-target');
+
+            if (e.clientX >= rectA.left && e.clientX <= rectA.right) {
+              dragState.targetBlockType = 'actual';
+              if (dragState.origBlockType !== 'actual') colA.classList.add('col-drop-target');
+            } else if (e.clientX >= rectP.left && e.clientX <= rectP.right) {
+              dragState.targetBlockType = 'planned';
+              if (dragState.origBlockType !== 'planned') colP.classList.add('col-drop-target');
+            }
+          }
+        } else if (dragState.mode === 'resize-top') {
+          newStart = Math.max(0, Math.min(dragState.origEndM - 15, dragState.origStartM + deltaMins));
+          newEnd = dragState.origEndM;
+        } else if (dragState.mode === 'resize-bottom') {
+          newStart = dragState.origStartM;
+          newEnd = Math.min(1440, Math.max(dragState.origStartM + 15, dragState.origEndM + deltaMins));
+        }
+
+        dragState.curStartM = newStart;
+        dragState.curEndM = newEnd;
+
+        const topPx = newStart * (dragState.hourHeight / 60) + (dragState.view === 'day' ? 1 : 0);
+        const minH = dragState.view === 'day' ? 26 : 18;
+        const heightPx = Math.max(minH, (newEnd - newStart) * (dragState.hourHeight / 60) - (dragState.view === 'day' ? 2 : 1));
+        dragState.el.style.top = `${topPx}px`;
+        dragState.el.style.height = `${heightPx}px`;
+
+        if (dragState.badgeEl) {
+          const colTag = dragState.targetBlockType !== dragState.origBlockType
+            ? ` · ${dragState.targetBlockType === 'actual' ? 'Actual' : 'Planned'}`
+            : '';
+          dragState.badgeEl.textContent = `${minutesToTime(newStart)} – ${minutesToTime(newEnd)}${colTag}`;
+        }
+      };
+
+      const finishDrag = (cancelled = false) => {
+        if (!dragState) return;
+        const ds = dragState;
+        dragState = null;
+
+        clearTimeout(ds.holdTimer);
+        if (ds.scrollEl) {
+          ds.scrollEl.style.overflowY = '';
+          ds.scrollEl.style.touchAction = '';
+        }
+        const colP = document.getElementById('col-planned');
+        const colA = document.getElementById('col-actual');
+        if (colP) colP.classList.remove('col-drop-target');
+        if (colA) colA.classList.remove('col-drop-target');
+
+        if (!ds.active) return;
+
+        suppressNextClick = true;
+        setTimeout(() => { suppressNextClick = false; }, 320);
+
+        if (ds.badgeEl) ds.badgeEl.remove();
+        ds.el.classList.remove('block-dragging');
+        ds.el.style.overflow = 'hidden';
+
+        const changed = !cancelled && (
+          ds.curStartM !== ds.origStartM ||
+          ds.curEndM !== ds.origEndM ||
+          ds.targetBlockType !== ds.origBlockType
+        );
+
+        if (!changed) {
+          renderTimeline();
+          return;
+        }
+
+        const newStartStr = minutesToTime(ds.curStartM);
+        const newEndStr = minutesToTime(ds.curEndM);
+
+        if (ds.isRecurring) {
+          pendingDragUpdate = {
+            masterId: ds.masterId,
+            instanceDate: ds.instanceDate,
+            startTime: newStartStr,
+            endTime: newEndStr,
+            blockType: ds.targetBlockType,
+            mode: ds.mode
+          };
+          openRecurrenceActionSheet('drag');
+        } else {
+          const blk = state.blocks.find(b => b.id === ds.masterId);
+          if (blk) {
+            blk.startTime = newStartStr;
+            blk.endTime = newEndStr;
+            blk.blockType = ds.targetBlockType;
+            saveState();
+            renderAll();
+            const verb = ds.mode === 'move' ? 'Moved' : 'Resized';
+            showToast(`${verb} to ${newStartStr}–${newEndStr}`);
+          }
+        }
+      };
+
+      if (dayView) dayView.addEventListener('pointerdown', onPointerDown);
+      if (weekView) weekView.addEventListener('pointerdown', onPointerDown);
+      window.addEventListener('pointermove', onPointerMove, { passive: false });
+      window.addEventListener('pointerup', () => finishDrag(false));
+      window.addEventListener('pointercancel', () => finishDrag(true));
+    }
+
+    function executeDragRecurrenceUpdate(scope) {
+      if (!pendingDragUpdate) return;
+      const upd = pendingDragUpdate;
+      pendingDragUpdate = null;
+
+      const master = state.blocks.find(b => b.id === upd.masterId);
+      if (!master) {
+        renderTimeline();
+        return;
+      }
+
+      if (scope === 'single') {
+        if (!Array.isArray(master.excludedDates)) master.excludedDates = [];
+        if (!master.excludedDates.includes(upd.instanceDate)) {
+          master.excludedDates.push(upd.instanceDate);
+        }
+        const newId = generateId('blk');
+        state.blocks.push({
+          id: newId,
+          date: upd.instanceDate,
+          blockType: upd.blockType,
+          title: master.title,
+          category: master.category,
+          startTime: upd.startTime,
+          endTime: upd.endTime,
+          notes: master.notes,
+          allDay: false,
+          recurrence: 'none',
+          recurrenceEnd: '',
+          recurrenceDays: [],
+          excludedDates: []
+        });
+      } else {
+        master.startTime = upd.startTime;
+        master.endTime = upd.endTime;
+        master.blockType = upd.blockType;
+      }
+
+      saveState();
+      renderAll();
+      const verb = upd.mode === 'move' ? 'Moved' : 'Resized';
+      showToast(`${verb} to ${upd.startTime}–${upd.endTime}`);
     }
 
     /*************************************************************************
@@ -2445,6 +3042,70 @@
     function toggleRecurrenceEndRow() {
       const rec = document.getElementById('sheet-recurrence').value;
       document.getElementById('sheet-recurrence-end-row').classList.toggle('hidden', rec === 'none');
+      const customRow = document.getElementById('sheet-custom-days-row');
+      if (customRow) {
+        customRow.classList.toggle('hidden', rec !== 'custom');
+        if (rec === 'custom') {
+          if (!Array.isArray(sheetState.customDays) || sheetState.customDays.length === 0) {
+            const chosenDate = document.getElementById('sheet-block-date').value || state.selectedDate;
+            sheetState.customDays = [parseDateISO(chosenDate).getDay()];
+          }
+          renderCustomDayPills();
+        }
+      }
+    }
+
+    function renderCustomDayPills() {
+      const container = document.getElementById('sheet-custom-days-pills');
+      if (!container) return;
+      container.innerHTML = CUSTOM_WEEKDAYS.map(w => {
+        const active = sheetState.customDays.includes(w.day);
+        return `
+          <button
+            type="button"
+            onclick="toggleCustomRecurrenceDay(${w.day})"
+            aria-label="${w.short}"
+            class="h-9 rounded-full text-[12px] font-bold transition flex items-center justify-center ${active ? 'bg-[#007AFF] text-white shadow-sm' : 'bg-[#F2F2F7] text-slate-600 active:bg-black/10'}"
+          >
+            ${w.label}
+          </button>
+        `;
+      }).join('');
+    }
+
+    function toggleCustomRecurrenceDay(dayNum) {
+      if (sheetState.customDays.includes(dayNum)) {
+        if (sheetState.customDays.length <= 1) {
+          showToast('Select at least one weekday');
+          return;
+        }
+        sheetState.customDays = sheetState.customDays.filter(d => d !== dayNum);
+      } else {
+        sheetState.customDays.push(dayNum);
+      }
+      renderCustomDayPills();
+    }
+
+    function handleSheetStartTimeChange() {
+      const startEl = document.getElementById('sheet-start-time');
+      const endEl = document.getElementById('sheet-end-time');
+      const newStart = timeToMinutes(startEl.value);
+      const dur = sheetState.durationMins > 0 ? sheetState.durationMins : 60;
+      let newEnd = Math.min(END_HOUR * 60, newStart + dur);
+      if (newEnd <= newStart) {
+        newEnd = Math.min(END_HOUR * 60, newStart + 15);
+      }
+      endEl.value = minutesToTime(newEnd);
+      document.getElementById('sheet-time-error').classList.add('hidden');
+    }
+
+    function handleSheetEndTimeChange() {
+      const startM = timeToMinutes(document.getElementById('sheet-start-time').value);
+      const endM = timeToMinutes(document.getElementById('sheet-end-time').value);
+      if (endM > startM) {
+        sheetState.durationMins = endM - startM;
+        document.getElementById('sheet-time-error').classList.add('hidden');
+      }
     }
 
     function renderSheetCategoryPills() {
@@ -2486,7 +3147,7 @@
       const available = state.tasks.filter(t =>
         !t.isCompleted &&
         !sheetState.pendingTaskIds.includes(t.id) &&
-        (!t.assignedBlockId || t.assignedBlockId === sheetState.editingId)
+        (getTaskBlockIds(t).length === 0 || isTaskLinkedToBlock(t, sheetState.editingId))
       );
       const pickerEl = document.getElementById('sheet-unscheduled-picker');
       if (available.length === 0) {
@@ -2534,13 +3195,19 @@
         sheetState.blockType = existing.blockType;
         sheetState.category = existing.category;
         sheetState.allDay = Boolean(existing.allDay);
-        sheetState.pendingTaskIds = state.tasks.filter(t => t.assignedBlockId === existing.id).map(t => t.id);
+        sheetState.customDays = Array.isArray(existing.recurrenceDays) ? [...existing.recurrenceDays] : [];
+        sheetState.pendingTaskIds = state.tasks.filter(t => isTaskLinkedToBlock(t, existing.id)).map(t => t.id);
+
+        const sTime = existing.startTime || '09:00';
+        const eTime = existing.endTime || '10:00';
+        const diffM = timeToMinutes(eTime) - timeToMinutes(sTime);
+        sheetState.durationMins = (!existing.allDay && diffM >= 15) ? diffM : 60;
 
         document.getElementById('block-sheet-title').textContent = 'Edit Block';
         document.getElementById('sheet-block-title').value = existing.title;
         document.getElementById('sheet-block-date').value = sheetState.instanceDate;
-        document.getElementById('sheet-start-time').value = existing.startTime || '09:00';
-        document.getElementById('sheet-end-time').value = existing.endTime || '10:00';
+        document.getElementById('sheet-start-time').value = sTime;
+        document.getElementById('sheet-end-time').value = eTime;
         document.getElementById('sheet-recurrence').value = existing.recurrence || 'none';
         document.getElementById('sheet-recurrence-end').value = existing.recurrenceEnd || '';
         document.getElementById('sheet-notes').value = existing.notes || '';
@@ -2554,13 +3221,21 @@
         sheetState.blockType = opts.blockType || 'planned';
         sheetState.category = opts.category || 'lifeManagement';
         sheetState.allDay = Boolean(opts.allDay);
+        sheetState.customDays = [parseDateISO(sheetState.instanceDate).getDay()];
         sheetState.pendingTaskIds = [];
+
+        const sTime = opts.startTime || '09:00';
+        const sMin = timeToMinutes(sTime);
+        const defaultEndMin = Math.min(END_HOUR * 60, sMin + 60);
+        const eTime = opts.endTime || minutesToTime(defaultEndMin > sMin ? defaultEndMin : Math.min(END_HOUR * 60, sMin + 15));
+        const diffM = timeToMinutes(eTime) - sMin;
+        sheetState.durationMins = diffM >= 15 ? diffM : 60;
 
         document.getElementById('block-sheet-title').textContent = 'New Block';
         document.getElementById('sheet-block-title').value = '';
         document.getElementById('sheet-block-date').value = sheetState.instanceDate;
-        document.getElementById('sheet-start-time').value = opts.startTime || '09:00';
-        document.getElementById('sheet-end-time').value = opts.endTime || '10:00';
+        document.getElementById('sheet-start-time').value = sTime;
+        document.getElementById('sheet-end-time').value = eTime;
         document.getElementById('sheet-recurrence').value = 'none';
         document.getElementById('sheet-recurrence-end').value = '';
         document.getElementById('sheet-notes').value = '';
@@ -2595,8 +3270,8 @@
         singleBtn.className = 'w-full py-3.5 text-[16px] font-semibold text-[#FF3B30] active:bg-black/5 transition';
         seriesBtn.className = 'w-full py-3.5 text-[16px] font-semibold text-[#FF3B30] active:bg-black/5 transition';
       } else {
-        titleEl.textContent = 'Save Recurring Event';
-        subEl.textContent = 'Apply edits to just this date or the entire series?';
+        titleEl.textContent = actionType === 'drag' ? 'Move / Resize Recurring Event' : 'Save Recurring Event';
+        subEl.textContent = 'Apply this change to just this date or the entire series?';
         singleBtn.className = 'w-full py-3.5 text-[16px] font-semibold text-[#007AFF] active:bg-black/5 transition';
         seriesBtn.className = 'w-full py-3.5 text-[16px] font-semibold text-[#007AFF] active:bg-black/5 transition';
       }
@@ -2605,15 +3280,20 @@
     }
 
     function closeRecurrenceActionSheet() {
+      const wasDrag = pendingRecurrenceAction === 'drag';
       pendingRecurrenceAction = null;
+      pendingDragUpdate = null;
       closeSheetEl('recurrence-action-sheet');
+      if (wasDrag) renderTimeline();
     }
 
     function confirmRecurrenceAction(scope) {
       const action = pendingRecurrenceAction;
-      closeRecurrenceActionSheet();
+      pendingRecurrenceAction = null;
+      closeSheetEl('recurrence-action-sheet');
       if (action === 'save') executeSaveBlock(scope);
       else if (action === 'delete') executeDeleteBlock(scope);
+      else if (action === 'drag') executeDragRecurrenceUpdate(scope);
     }
 
     function handleSaveBlockRequest() {
@@ -2645,6 +3325,9 @@
       const notes = document.getElementById('sheet-notes').value.trim();
       const recurrence = document.getElementById('sheet-recurrence').value;
       const recurrenceEnd = recurrence === 'none' ? '' : document.getElementById('sheet-recurrence-end').value;
+      const recurrenceDays = recurrence === 'custom'
+        ? (sheetState.customDays.length > 0 ? [...sheetState.customDays] : [parseDateISO(chosenDate).getDay()])
+        : [];
 
       let targetBlockId = sheetState.editingId;
 
@@ -2669,6 +3352,7 @@
               allDay: sheetState.allDay,
               recurrence: 'none',
               recurrenceEnd: '',
+              recurrenceDays: [],
               excludedDates: []
             });
           } else {
@@ -2682,6 +3366,7 @@
             master.allDay = sheetState.allDay;
             master.recurrence = recurrence;
             master.recurrenceEnd = recurrenceEnd;
+            master.recurrenceDays = recurrenceDays;
           }
         }
       } else {
@@ -2698,16 +3383,17 @@
           allDay: sheetState.allDay,
           recurrence,
           recurrenceEnd,
+          recurrenceDays,
           excludedDates: []
         });
       }
 
       state.tasks.forEach(t => {
-        if (t.assignedBlockId === targetBlockId && !sheetState.pendingTaskIds.includes(t.id)) {
-          t.assignedBlockId = null;
+        if (isTaskLinkedToBlock(t, targetBlockId) && !sheetState.pendingTaskIds.includes(t.id)) {
+          unlinkTaskFromBlock(t, targetBlockId);
         }
         if (sheetState.pendingTaskIds.includes(t.id)) {
-          t.assignedBlockId = targetBlockId;
+          linkTaskToBlock(t, targetBlockId);
         }
       });
 
@@ -2736,6 +3422,7 @@
         allDay: sheetState.allDay,
         recurrence: 'none',
         recurrenceEnd: '',
+        recurrenceDays: [],
         excludedDates: []
       });
 
@@ -2753,8 +3440,9 @@
       const notes = document.getElementById('sheet-notes').value.trim();
       if (!title) return;
 
+      const newActualId = generateId('blk');
       state.blocks.push({
-        id: generateId('blk'),
+        id: newActualId,
         date: chosenDate,
         blockType: 'actual',
         title,
@@ -2765,13 +3453,27 @@
         allDay: sheetState.allDay,
         recurrence: 'none',
         recurrenceEnd: '',
+        recurrenceDays: [],
         excludedDates: []
+      });
+
+      // Preserve linked to-dos on the copied Actual block
+      const sourceTaskIds = new Set(sheetState.pendingTaskIds);
+      if (sheetState.editingId) {
+        state.tasks.forEach(t => {
+          if (isTaskLinkedToBlock(t, sheetState.editingId)) sourceTaskIds.add(t.id);
+        });
+      }
+      state.tasks.forEach(t => {
+        if (sourceTaskIds.has(t.id)) {
+          linkTaskToBlock(t, newActualId);
+        }
       });
 
       saveState();
       closeBlockSheet();
       renderAll();
-      showToast('Copied to Actual');
+      showToast(sourceTaskIds.size > 0 ? 'Copied to Actual with linked to-dos' : 'Copied to Actual');
     }
 
     function handleDeleteBlockRequest() {
@@ -2800,15 +3502,25 @@
         return;
       }
 
+      let movedToUnscheduled = 0;
       state.tasks.forEach(t => {
-        if (t.assignedBlockId === id) t.assignedBlockId = null;
+        if (isTaskLinkedToBlock(t, id)) {
+          unlinkTaskFromBlock(t, id);
+          if (!t.isCompleted && getTaskBlockIds(t).length === 0) {
+            movedToUnscheduled++;
+          }
+        }
       });
       state.blocks = state.blocks.filter(b => b.id !== id);
 
       saveState();
       closeBlockSheet();
       renderAll();
-      showToast(sheetState.isRecurringMaster ? 'Series deleted' : 'Block deleted');
+      const baseMsg = sheetState.isRecurringMaster ? 'Series deleted' : 'Block deleted';
+      showToast(movedToUnscheduled > 0
+        ? `${baseMsg} · ${movedToUnscheduled} to-do${movedToUnscheduled > 1 ? 's' : ''} moved to Unscheduled`
+        : baseMsg
+      );
     }
 
     /*************************************************************************
@@ -2832,6 +3544,7 @@
         title,
         defaultCategory: state.quickTaskCat || null,
         isCompleted: false,
+        assignedBlockIds: [],
         assignedBlockId: null,
         priority: prioEl.value || 'none',
         dueDate: dueEl.value || '',
@@ -2873,7 +3586,7 @@
       taskSheetState.priority = task.priority || 'none';
       taskSheetState.category = task.defaultCategory || '';
       taskSheetState.subtasks = (task.subtasks || []).map(st => ({ ...st }));
-      taskSheetState.assignedBlockId = task.assignedBlockId || null;
+      taskSheetState.assignedBlockIds = getTaskBlockIds(task);
 
       document.getElementById('task-sheet-title').value = task.title;
       document.getElementById('task-sheet-due').value = task.dueDate || '';
@@ -2934,11 +3647,15 @@
         `).join('');
       }
 
-      const block = taskSheetState.assignedBlockId ? state.blocks.find(b => b.id === taskSheetState.assignedBlockId) : null;
+      const linkedBlocks = (taskSheetState.assignedBlockIds || [])
+        .map(id => state.blocks.find(b => b.id === id))
+        .filter(Boolean);
       const statusEl = document.getElementById('task-sheet-block-status');
       const unlinkBtn = document.getElementById('task-sheet-unlink-btn');
-      if (block) {
-        statusEl.textContent = `${block.title} (${block.allDay ? 'All Day' : `${block.startTime}–${block.endTime}`})`;
+      if (linkedBlocks.length > 0) {
+        statusEl.textContent = linkedBlocks.map(b =>
+          `${b.title} (${b.blockType === 'actual' ? 'Actual' : 'Plan'} · ${b.allDay ? 'All Day' : `${b.startTime}–${b.endTime}`})`
+        ).join(' & ');
         unlinkBtn.classList.remove('hidden');
       } else {
         statusEl.textContent = 'Not linked to a calendar block';
@@ -2974,7 +3691,7 @@
     }
 
     function unlinkBlockInTaskSheet() {
-      taskSheetState.assignedBlockId = null;
+      taskSheetState.assignedBlockIds = [];
       renderTaskSheetControls();
     }
 
@@ -2998,7 +3715,8 @@
       task.defaultCategory = taskSheetState.category || null;
       task.notes = document.getElementById('task-sheet-notes').value.trim();
       task.subtasks = taskSheetState.subtasks;
-      task.assignedBlockId = taskSheetState.assignedBlockId;
+      task.assignedBlockIds = [...taskSheetState.assignedBlockIds];
+      task.assignedBlockId = task.assignedBlockIds[0] || null;
 
       saveState();
       closeTaskSheet();
@@ -3029,7 +3747,7 @@
       } else {
         listEl.innerHTML = dayBlocks.map(b => {
           const cat = CATEGORIES[b.category] || CATEGORIES.lifeManagement;
-          const isLinked = task.assignedBlockId === b.masterId;
+          const isLinked = isTaskLinkedToBlock(task, b.masterId);
           return `
             <button type="button" onclick="assignTaskToBlock('${b.masterId}')" class="w-full bg-white rounded-2xl p-3.5 border ${isLinked ? 'border-[#007AFF] ring-1 ring-[#007AFF]' : 'border-black/[0.04]'} flex items-center justify-between gap-3 text-left active:bg-black/5 transition">
               <div class="flex items-center gap-3 min-w-0">
@@ -3050,8 +3768,8 @@
     function assignTaskToBlock(blockId) {
       const task = state.tasks.find(t => t.id === assignTaskId);
       if (task) {
-        task.assignedBlockId = blockId;
-        taskSheetState.assignedBlockId = blockId;
+        setTaskPrimaryBlock(task, blockId);
+        taskSheetState.assignedBlockIds = getTaskBlockIds(task);
         saveState();
         renderAll();
         showToast('Task linked to block');
@@ -3094,8 +3812,8 @@
           return `<button type="button" onclick="state.quickTaskCat='${cat.id}'; renderTasksTab();" style="${active ? `background:${cat.color};color:#FFF;` : `background:${cat.softBg};color:${cat.text};`}" class="px-2.5 py-1 rounded-full text-[11px] font-semibold shrink-0">${cat.short}</button>`;
         }).join('');
 
-      const unscheduledAll = state.tasks.filter(t => !t.isCompleted && !t.assignedBlockId);
-      const scheduledAll = state.tasks.filter(t => !t.isCompleted && !!t.assignedBlockId);
+      const unscheduledAll = state.tasks.filter(t => !t.isCompleted && getTaskBlockIds(t).length === 0);
+      const scheduledAll = state.tasks.filter(t => !t.isCompleted && getTaskBlockIds(t).length > 0);
       const completedAll = state.tasks.filter(t => t.isCompleted);
 
       const badge = document.getElementById('nav-tasks-badge');
@@ -3151,7 +3869,9 @@
       container.innerHTML = list.map(t => {
         const cat = t.defaultCategory ? CATEGORIES[t.defaultCategory] : null;
         const prio = t.priority && t.priority !== 'none' ? PRIORITIES[t.priority] : null;
-        const block = t.assignedBlockId ? state.blocks.find(b => b.id === t.assignedBlockId) : null;
+        const linkedBlocks = getTaskBlockIds(t).map(id => state.blocks.find(b => b.id === id)).filter(Boolean);
+        const primaryBlock = linkedBlocks[0] || null;
+        const extraBlockCount = Math.max(0, linkedBlocks.length - 1);
         const subTotal = (t.subtasks || []).length;
         const subDone = (t.subtasks || []).filter(s => s.done).length;
 
@@ -3166,13 +3886,13 @@
                 ${formatDueBadge(t.dueDate, t.isCompleted)}
                 ${subTotal > 0 ? `<span class="text-[11px] font-semibold px-2 py-0.5 rounded-full ${subDone === subTotal ? 'bg-[#34C759]/15 text-[#1E8238]' : 'bg-[#F2F2F7] text-slate-600'}">&#9745; ${subDone}/${subTotal}</span>` : ''}
                 ${cat ? `<span class="text-[11px] font-semibold px-2 py-0.5 rounded-full" style="background:${cat.softBg};color:${cat.text};">${cat.short}</span>` : ''}
-                ${block ? `<span class="text-[11px] font-medium px-2 py-0.5 rounded-full bg-[#F2F2F7] text-slate-600 truncate max-w-[180px]">&#128279; ${escapeHTML(block.title)}</span>` : ''}
+                ${primaryBlock ? `<span class="text-[11px] font-medium px-2 py-0.5 rounded-full bg-[#F2F2F7] text-slate-600 truncate max-w-[200px]">&#128279; ${escapeHTML(primaryBlock.title)}${extraBlockCount > 0 ? ` +${extraBlockCount}` : ''}</span>` : ''}
               </div>
 
               <div class="flex items-center gap-3 mt-2.5">
                 ${!t.isCompleted ? `
                   <button type="button" onclick="event.stopPropagation(); openAssignSheet('${t.id}')" class="text-[12px] font-semibold text-[#007AFF] active:opacity-60">
-                    ${block ? 'Change Block' : 'Assign to Block'}
+                    ${primaryBlock ? 'Change Block' : 'Assign to Block'}
                   </button>
                 ` : ''}
                 <button type="button" onclick="event.stopPropagation(); openTaskSheet('${t.id}')" class="text-[12px] font-semibold text-slate-500 active:opacity-60">Edit</button>
@@ -3242,7 +3962,7 @@
       if (totalActual > 0) {
         const score = Math.round(((totalActual - unintActual) / totalActual) * 100);
         document.getElementById('hero-score').textContent = `${score}%`;
-        document.getElementById('hero-sub').textContent = `${unintActual.toFixed(1)}h unintentional drift`;
+        document.getElementById('hero-sub').textContent = `${unintActual.toFixed(1)}h unproductive drift`;
       } else {
         document.getElementById('hero-score').textContent = '—';
         document.getElementById('hero-sub').textContent = 'Log actual blocks to score';
@@ -3326,7 +4046,7 @@
         `;
       }).join('');
 
-      // 3. Unintentional Leak Map (6 AM – 11 PM)
+      // 3. Unproductive Leak Map (6 AM – 11 PM)
       const LEAK_START_HOUR = 6;
       const LEAK_END_HOUR = 24;
       const hourMins = {};
@@ -3443,7 +4163,7 @@
     }
 
     function renderAll() {
-      const unscheduledCount = state.tasks.filter(t => !t.isCompleted && !t.assignedBlockId).length;
+      const unscheduledCount = state.tasks.filter(t => !t.isCompleted && getTaskBlockIds(t).length === 0).length;
       const badge = document.getElementById('nav-tasks-badge');
       badge.textContent = unscheduledCount;
       badge.classList.toggle('hidden', unscheduledCount === 0);
@@ -3457,6 +4177,7 @@
       loadState();
       buildStaticTimelineSlots();
       populateTimePickers();
+      initTimelineDragAndResize();
       switchTab('timeline');
 
       // Auto-scroll 24-hour Day timeline to 7 AM on launch
