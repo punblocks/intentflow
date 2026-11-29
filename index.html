@@ -362,66 +362,103 @@
 
     <!-- ==================== TAB 2: TASKS VIEW ==================== -->
     <section id="tab-view-tasks" class="hidden flex-1 overflow-y-auto ios-scroll no-scrollbar px-4 py-3 space-y-3 pb-8">
-      <!-- Quick-Add Task Card -->
-      <form onsubmit="handleQuickAddTask(event)" class="bg-white rounded-2xl p-3.5 shadow-sm border border-black/[0.05] space-y-2.5">
+      <!-- Top Sub-View Switcher: To-Dos | Habits -->
+      <div class="grid grid-cols-2 p-[2px] rounded-[9px] bg-black/[0.07]">
+        <button id="tasks-sub-todos" type="button" onclick="setTasksSubView('todos')" class="py-1.5 rounded-[7px] text-[12px] font-semibold transition">To-Dos</button>
+        <button id="tasks-sub-habits" type="button" onclick="setTasksSubView('habits')" class="py-1.5 rounded-[7px] text-[12px] font-semibold transition">Habits</button>
+      </div>
+
+      <!-- === SUBVIEW A: MASTER TO-DOS === -->
+      <div id="tasks-todos-pane" class="space-y-3">
+        <!-- Quick-Add Task Card -->
+        <form onsubmit="handleQuickAddTask(event)" class="bg-white rounded-2xl p-3.5 shadow-sm border border-black/[0.05] space-y-2.5">
+          <div class="flex items-center gap-2">
+            <input
+              id="quick-task-input"
+              type="text"
+              placeholder="New master to-do item..."
+              required
+              class="flex-1 bg-[#F2F2F7] rounded-xl px-3.5 py-2.5 text-[15px] text-black placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-[#007AFF]/40"
+            />
+            <button type="submit" class="px-4 py-2.5 rounded-xl bg-[#007AFF] active:opacity-80 text-white text-[14px] font-semibold shrink-0 transition">
+              Add
+            </button>
+          </div>
+
+          <!-- Compact Priority + Due Date Row -->
+          <div class="grid grid-cols-2 gap-2">
+            <select id="quick-task-priority" class="bg-[#F2F2F7] rounded-xl px-2.5 py-1.5 text-[12px] font-semibold text-slate-700 focus:outline-none">
+              <option value="none">Priority: None</option>
+              <option value="low">Priority: Low</option>
+              <option value="medium">Priority: Medium</option>
+              <option value="high">Priority: High</option>
+            </select>
+            <input id="quick-task-due" type="date" aria-label="Due date" class="bg-[#F2F2F7] rounded-xl px-2.5 py-1.5 text-[12px] font-semibold text-slate-700 focus:outline-none" />
+          </div>
+
+          <!-- Category Pills -->
+          <div id="quick-task-cat-pills" class="flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-0.5"></div>
+        </form>
+
+        <!-- Live Search & Sort Bar -->
         <div class="flex items-center gap-2">
-          <input
-            id="quick-task-input"
-            type="text"
-            placeholder="New master to-do item..."
-            required
-            class="flex-1 bg-[#F2F2F7] rounded-xl px-3.5 py-2.5 text-[15px] text-black placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-[#007AFF]/40"
-          />
-          <button type="submit" class="px-4 py-2.5 rounded-xl bg-[#007AFF] active:opacity-80 text-white text-[14px] font-semibold shrink-0 transition">
-            Add
-          </button>
-        </div>
-
-        <!-- Compact Priority + Due Date Row -->
-        <div class="grid grid-cols-2 gap-2">
-          <select id="quick-task-priority" class="bg-[#F2F2F7] rounded-xl px-2.5 py-1.5 text-[12px] font-semibold text-slate-700 focus:outline-none">
-            <option value="none">Priority: None</option>
-            <option value="low">Priority: Low</option>
-            <option value="medium">Priority: Medium</option>
-            <option value="high">Priority: High</option>
+          <div class="relative flex-1">
+            <svg class="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.2">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-4.35-4.35m1.85-5.15a7 7 0 11-14 0 7 7 0 0114 0z" />
+            </svg>
+            <input
+              id="task-search-input"
+              type="search"
+              placeholder="Search tasks & notes..."
+              oninput="state.taskSearch = this.value; renderTasksTab();"
+              class="w-full bg-white rounded-xl pl-9 pr-3 py-2 text-[13px] text-black placeholder:text-slate-400 border border-black/[0.05] focus:outline-none focus:ring-2 focus:ring-[#007AFF]/35"
+            />
+          </div>
+          <select id="task-sort-select" onchange="state.taskSort = this.value; renderTasksTab();" aria-label="Sort tasks" class="bg-white rounded-xl px-2.5 py-2 text-[12px] font-semibold text-slate-700 border border-black/[0.05] focus:outline-none shrink-0">
+            <option value="priority">Sort: Priority</option>
+            <option value="dueDate">Sort: Due Date</option>
+            <option value="newest">Sort: Newest</option>
           </select>
-          <input id="quick-task-due" type="date" aria-label="Due date" class="bg-[#F2F2F7] rounded-xl px-2.5 py-1.5 text-[12px] font-semibold text-slate-700 focus:outline-none" />
         </div>
 
-        <!-- Category Pills -->
-        <div id="quick-task-cat-pills" class="flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-0.5"></div>
-      </form>
-
-      <!-- Live Search & Sort Bar -->
-      <div class="flex items-center gap-2">
-        <div class="relative flex-1">
-          <svg class="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.2">
-            <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-4.35-4.35m1.85-5.15a7 7 0 11-14 0 7 7 0 0114 0z" />
-          </svg>
-          <input
-            id="task-search-input"
-            type="search"
-            placeholder="Search tasks & notes..."
-            oninput="state.taskSearch = this.value; renderTasksTab();"
-            class="w-full bg-white rounded-xl pl-9 pr-3 py-2 text-[13px] text-black placeholder:text-slate-400 border border-black/[0.05] focus:outline-none focus:ring-2 focus:ring-[#007AFF]/35"
-          />
+        <!-- Filter Segmented Control -->
+        <div class="grid grid-cols-3 p-[2px] rounded-[9px] bg-black/[0.07]">
+          <button id="task-filter-unscheduled" onclick="setTaskFilter('unscheduled')" class="py-1.5 rounded-[7px] text-[12px] font-semibold transition">Unscheduled</button>
+          <button id="task-filter-scheduled" onclick="setTaskFilter('scheduled')" class="py-1.5 rounded-[7px] text-[12px] font-semibold transition">Scheduled</button>
+          <button id="task-filter-completed" onclick="setTaskFilter('completed')" class="py-1.5 rounded-[7px] text-[12px] font-semibold transition">Completed</button>
         </div>
-        <select id="task-sort-select" onchange="state.taskSort = this.value; renderTasksTab();" aria-label="Sort tasks" class="bg-white rounded-xl px-2.5 py-2 text-[12px] font-semibold text-slate-700 border border-black/[0.05] focus:outline-none shrink-0">
-          <option value="priority">Sort: Priority</option>
-          <option value="dueDate">Sort: Due Date</option>
-          <option value="newest">Sort: Newest</option>
-        </select>
+
+        <!-- Task List -->
+        <div id="tasks-list-container" class="space-y-2"></div>
       </div>
 
-      <!-- Filter Segmented Control -->
-      <div class="grid grid-cols-3 p-[2px] rounded-[9px] bg-black/[0.07]">
-        <button id="task-filter-unscheduled" onclick="setTaskFilter('unscheduled')" class="py-1.5 rounded-[7px] text-[12px] font-semibold transition">Unscheduled</button>
-        <button id="task-filter-scheduled" onclick="setTaskFilter('scheduled')" class="py-1.5 rounded-[7px] text-[12px] font-semibold transition">Scheduled</button>
-        <button id="task-filter-completed" onclick="setTaskFilter('completed')" class="py-1.5 rounded-[7px] text-[12px] font-semibold transition">Completed</button>
-      </div>
+      <!-- === SUBVIEW B: CATEGORY HABITS === -->
+      <div id="tasks-habits-pane" class="hidden space-y-3">
+        <!-- Quick-Add Habit Card -->
+        <form onsubmit="handleQuickAddHabit(event)" class="bg-white rounded-2xl p-3.5 shadow-sm border border-black/[0.05] space-y-2.5">
+          <div>
+            <div class="text-[12px] font-bold text-black">Add Recurring Category Habit</div>
+            <p class="text-[11px] text-slate-500 mt-0.5">Auto-nestles at the top of every calendar block in the same category.</p>
+          </div>
+          <div class="flex items-center gap-2">
+            <input
+              id="quick-habit-input"
+              type="text"
+              placeholder="e.g., Read the Bible, Stretch, Review goals..."
+              required
+              class="flex-1 bg-[#F2F2F7] rounded-xl px-3.5 py-2.5 text-[15px] text-black placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-[#007AFF]/40"
+            />
+            <button type="submit" class="px-4 py-2.5 rounded-xl bg-[#007AFF] active:opacity-80 text-white text-[14px] font-semibold shrink-0 transition">
+              Add
+            </button>
+          </div>
+          <!-- Required Category Selector Pills -->
+          <div id="quick-habit-cat-pills" class="flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-0.5"></div>
+        </form>
 
-      <!-- Task List -->
-      <div id="tasks-list-container" class="space-y-2"></div>
+        <!-- Habits Grouped by Category -->
+        <div id="habits-grouped-container" class="space-y-3"></div>
+      </div>
     </section>
 
     <!-- ==================== TAB 3: INSIGHTS VIEW ==================== -->
@@ -444,6 +481,38 @@
             <div class="text-[10px] font-semibold uppercase text-slate-400">Planned</div>
             <div id="hero-planned-hrs" class="text-[14px] font-semibold text-slate-600">0.0h</div>
           </div>
+        </div>
+      </div>
+
+      <!-- Comparative Historical Analysis Card (30 Days / 3 Months / 1 Year) -->
+      <div id="comparative-analysis-card" class="bg-white rounded-2xl p-4 shadow-sm border border-black/[0.05] space-y-4">
+        <div class="flex items-start justify-between gap-2">
+          <div>
+            <h2 id="comp-title" class="text-[16px] font-bold text-black">Comparative Analysis</h2>
+            <p id="comp-subtitle" class="text-[12px] text-slate-500">Comparing against your recent history</p>
+          </div>
+          <span id="comp-sample-badge" class="text-[10px] font-semibold px-2.5 py-1 rounded-full bg-[#007AFF]/10 text-[#007AFF] shrink-0"></span>
+        </div>
+
+        <!-- 4 Key Comparative KPI Tiles -->
+        <div id="comp-kpis" class="grid grid-cols-2 gap-2"></div>
+
+        <!-- Historical Trend Bar Chart -->
+        <div class="space-y-1.5">
+          <div class="flex items-center justify-between text-[11px] font-semibold text-slate-400">
+            <span id="comp-chart-title">Trend</span>
+            <span class="flex items-center gap-2 text-[10px]">
+              <span class="flex items-center gap-1"><span class="w-2 h-2 rounded-sm bg-[#007AFF]"></span>Selected</span>
+              <span class="flex items-center gap-1"><span class="w-2 h-2 rounded-sm bg-slate-300"></span>History</span>
+            </span>
+          </div>
+          <div id="comp-trend-chart" class="bg-[#F9F9FB] rounded-xl p-2.5 border border-black/[0.04]"></div>
+        </div>
+
+        <!-- Category vs. Baseline Average Breakdown -->
+        <div class="space-y-2 pt-1 border-t border-black/[0.06]">
+          <div class="text-[11px] font-semibold uppercase tracking-wider text-slate-400">Category vs. Baseline Average</div>
+          <div id="comp-cat-deltas" class="space-y-2"></div>
         </div>
       </div>
 
@@ -637,8 +706,8 @@
         <!-- Assigned Tasks Checklist + Attach from Master To-Do -->
         <div class="bg-white rounded-2xl p-3.5 space-y-3 border border-black/[0.04]">
           <div class="flex items-center justify-between">
-            <span class="text-[12px] font-semibold uppercase tracking-wider text-slate-400">Assigned Tasks</span>
-            <span id="sheet-assigned-count" class="text-[12px] font-semibold text-[#007AFF]">0 linked</span>
+            <span class="text-[12px] font-semibold uppercase tracking-wider text-slate-400">Habits &amp; Assigned Tasks</span>
+            <span id="sheet-assigned-count" class="text-[12px] font-semibold text-[#007AFF]">0 items</span>
           </div>
           <div id="sheet-linked-tasks" class="space-y-2"></div>
           <div class="pt-2 border-t border-black/[0.06] space-y-2">
@@ -790,14 +859,9 @@
         <div class="w-9 h-1 rounded-full bg-black/15 mx-auto mb-2.5"></div>
         <div class="flex items-center justify-between">
           <span class="w-12"></span>
-          <h3 class="text-[16px] font-bold text-black">Cloud Sync &amp; Settings</h3>
-          <button type="button" onclick="closeSettingsSheet()" class="text-[15px] text-[#007AFF] font-semibold">Done</button>
-        </div>
-      </div>
-
-      <div class="p-4 overflow-y-auto ios-scroll space-y-4 safe-bottom">
+      <div class="p-4 overflow-y-auto ios-scroll flex flex-col gap-4 safe-bottom">
         <!-- Cloud Sync Card -->
-        <div class="bg-white rounded-2xl p-4 space-y-3 border border-black/[0.04]">
+        <div class="bg-white rounded-2xl p-4 space-y-3 border border-black/[0.06] shadow-sm shrink-0">
           <div class="flex items-center justify-between">
             <div class="text-[12px] font-semibold uppercase tracking-wider text-slate-400">Automatic Cloud Sync</div>
             <span id="sheet-sync-pill" class="text-[11px] font-semibold px-2 py-0.5 rounded-full bg-slate-100 text-slate-500">Local Only</span>
@@ -806,10 +870,10 @@
         </div>
 
         <!-- App Updates Card -->
-        <div class="bg-white rounded-2xl p-4 space-y-3 border border-black/[0.04]">
+        <div class="bg-white rounded-2xl p-4 space-y-3 border border-black/[0.06] shadow-sm shrink-0">
           <div class="flex items-center justify-between">
             <div class="text-[12px] font-semibold uppercase tracking-wider text-slate-400">App Updates</div>
-            <span id="app-version-badge" class="text-[11px] font-semibold px-2.5 py-0.5 rounded-full bg-[#007AFF]/10 text-[#007AFF]">IntentFlow v2.3</span>
+            <span id="app-version-badge" class="text-[11px] font-semibold px-2.5 py-0.5 rounded-full bg-[#007AFF]/10 text-[#007AFF]">IntentFlow v2.7</span>
           </div>
 
           <p id="update-status-text" class="text-[12px] text-slate-500 leading-relaxed">
@@ -826,99 +890,44 @@
           </div>
         </div>
 
-        <!-- 3-Step Install on iPhone Guide -->
-        <div class="bg-white rounded-2xl p-4 space-y-3 border border-black/[0.04]">
-          <div class="flex items-center gap-3">
-            <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 180 180" class="w-11 h-11 rounded-[12px] shadow-sm shrink-0" aria-hidden="true">
-              <defs>
-                <linearGradient id="if-bg" x1="0%" y1="0%" x2="100%" y2="100%">
-                  <stop offset="0%" stop-color="#4A90FF" />
-                  <stop offset="52%" stop-color="#6366F1" />
-                  <stop offset="100%" stop-color="#2DD4BF" />
-                </linearGradient>
-                <radialGradient id="if-glow" cx="26%" cy="20%" r="68%">
-                  <stop offset="0%" stop-color="#FFFFFF" stop-opacity="0.34" />
-                  <stop offset="100%" stop-color="#FFFFFF" stop-opacity="0" />
-                </radialGradient>
-                <linearGradient id="if-g1" x1="0%" y1="0%" x2="100%" y2="100%">
-                  <stop offset="0%" stop-color="#FFFFFF" stop-opacity="0.92" />
-                  <stop offset="100%" stop-color="#E0F2FE" stop-opacity="0.32" />
-                </linearGradient>
-                <linearGradient id="if-g2" x1="0%" y1="0%" x2="100%" y2="100%">
-                  <stop offset="0%" stop-color="#FFFFFF" stop-opacity="0.68" />
-                  <stop offset="100%" stop-color="#C7D2FE" stop-opacity="0.20" />
-                </linearGradient>
-                <linearGradient id="if-g3" x1="0%" y1="0%" x2="100%" y2="100%">
-                  <stop offset="0%" stop-color="#FFFFFF" stop-opacity="0.48" />
-                  <stop offset="100%" stop-color="#99F6E4" stop-opacity="0.14" />
-                </linearGradient>
-              </defs>
-              <rect width="180" height="180" rx="40" fill="url(#if-bg)" />
-              <rect width="180" height="180" rx="40" fill="url(#if-glow)" />
-              <rect x="2" y="2" width="176" height="176" rx="38" fill="none" stroke="#FFFFFF" stroke-opacity="0.24" stroke-width="2" />
-              <g transform="translate(54 120) rotate(-32)">
-                <path d="M0 -22 C13 -8 13 12 0 22 C-13 12 -13 -8 0 -22 Z" fill="url(#if-g2)" stroke="#FFFFFF" stroke-opacity="0.5" stroke-width="1.4" />
-                <ellipse cx="-3.5" cy="-6" rx="2.2" ry="6" fill="#FFFFFF" fill-opacity="0.55" />
-              </g>
-              <g transform="translate(94 94) rotate(18)">
-                <path d="M0 -30 C18 -11 18 16 0 30 C-18 16 -18 -11 0 -30 Z" fill="url(#if-g1)" stroke="#FFFFFF" stroke-opacity="0.75" stroke-width="1.6" />
-                <ellipse cx="-5" cy="-9" rx="3" ry="8.5" fill="#FFFFFF" fill-opacity="0.7" />
-              </g>
-              <g transform="translate(128 56) rotate(40)">
-                <path d="M0 -20 C12 -7 12 11 0 20 C-12 11 -12 -7 0 -20 Z" fill="url(#if-g1)" stroke="#FFFFFF" stroke-opacity="0.65" stroke-width="1.3" />
-                <ellipse cx="-3" cy="-5" rx="2" ry="5.5" fill="#FFFFFF" fill-opacity="0.6" />
-              </g>
-              <g transform="translate(62 56) rotate(-14)">
-                <path d="M0 -15 C9 -5 9 8 0 15 C-9 8 -9 -5 0 -15 Z" fill="url(#if-g3)" stroke="#FFFFFF" stroke-opacity="0.45" stroke-width="1.1" />
-              </g>
-              <g transform="translate(126 124) rotate(56)">
-                <path d="M0 -16 C10 -6 10 9 0 16 C-10 9 -10 -6 0 -16 Z" fill="url(#if-g2)" stroke="#FFFFFF" stroke-opacity="0.45" stroke-width="1.2" />
-              </g>
-              <g transform="translate(96 42) rotate(6)">
-                <path d="M0 -10 C6 -3 6 5 0 10 C-6 5 -6 -3 0 -10 Z" fill="url(#if-g3)" stroke="#FFFFFF" stroke-opacity="0.4" stroke-width="1" />
-              </g>
-              <g transform="translate(84 140) rotate(-48)">
-                <path d="M0 -11 C6.5 -4 6.5 6 0 11 C-6.5 6 -6.5 -4 0 -11 Z" fill="url(#if-g3)" stroke="#FFFFFF" stroke-opacity="0.4" stroke-width="1" />
-              </g>
-            </svg>
+        <!-- Dynamic Category Guide -->
+        <div id="category-guide-card" class="bg-white rounded-2xl p-4 space-y-3.5 border border-black/[0.06] shadow-sm shrink-0">
+          <div class="flex items-center justify-between gap-2">
             <div>
-              <h4 class="text-[15px] font-bold text-black">Install IntentFlow on iPhone</h4>
-              <p class="text-[12px] text-slate-500">Runs full-screen like a native iOS app</p>
+              <div class="text-[12px] font-semibold uppercase tracking-wider text-slate-400">Category Framework</div>
+              <h4 class="text-[15px] font-bold text-black mt-0.5">What Each Category Constitutes</h4>
             </div>
+            <span class="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-[#F2F2F7] text-slate-500 shrink-0">Tap to explore</span>
           </div>
 
-          <div class="space-y-2.5 pt-1 text-[13px] text-slate-700">
-            <div class="flex items-center gap-3 p-2.5 rounded-xl bg-[#F2F2F7]">
-              <span class="w-6 h-6 rounded-full bg-[#007AFF] text-white text-[12px] font-bold flex items-center justify-center shrink-0">1</span>
-              <span>Tap the <strong>Share</strong> icon <span class="inline-block px-1.5 py-0.5 rounded bg-white text-[#007AFF] text-[11px] font-bold border border-black/10">&#8593;</span> in Safari's bottom bar.</span>
-            </div>
-            <div class="flex items-center gap-3 p-2.5 rounded-xl bg-[#F2F2F7]">
-              <span class="w-6 h-6 rounded-full bg-[#007AFF] text-white text-[12px] font-bold flex items-center justify-center shrink-0">2</span>
-              <span>Scroll down and tap <strong>Add to Home Screen</strong>.</span>
-            </div>
-            <div class="flex items-center gap-3 p-2.5 rounded-xl bg-[#F2F2F7]">
-              <span class="w-6 h-6 rounded-full bg-[#007AFF] text-white text-[12px] font-bold flex items-center justify-center shrink-0">3</span>
-              <span>Tap <strong>IntentFlow</strong> on your Home Screen to open full-screen.</span>
-            </div>
-          </div>
+          <!-- Interactive 5-Category Selector Pills -->
+          <div id="category-guide-pills" class="flex flex-wrap gap-1.5"></div>
+
+          <!-- Dynamic Category Explanation Panel -->
+          <div id="category-guide-detail" class="rounded-2xl p-3.5 transition-all border"></div>
         </div>
 
-        <!-- JSON Backup & Restore -->
-        <div class="bg-white rounded-2xl p-4 space-y-2.5 border border-black/[0.04]">
-          <div class="text-[12px] font-semibold uppercase tracking-wider text-slate-400">Backup &amp; Restore</div>
-          <div class="grid grid-cols-2 gap-2.5">
-            <button type="button" onclick="exportJSONBackup()" class="py-2.5 px-3 rounded-xl bg-[#007AFF]/10 text-[#007AFF] active:bg-[#007AFF]/20 text-[13px] font-semibold transition">
-              Export JSON
-            </button>
-            <label class="py-2.5 px-3 rounded-xl bg-[#F2F2F7] text-black active:bg-black/10 text-[13px] font-semibold text-center cursor-pointer transition">
-              Import JSON
-              <input type="file" accept=".json,application/json" class="hidden" onchange="importJSONBackup(event)" />
-            </label>
+        <!-- Dedicated Data & Backup Section -->
+        <div class="pt-1 space-y-2 shrink-0">
+          <div class="px-1 text-[11px] font-semibold uppercase tracking-wider text-slate-400">Data &amp; Backup</div>
+
+          <!-- JSON Backup & Restore Card -->
+          <div class="bg-white rounded-2xl p-4 space-y-2.5 border border-black/[0.06] shadow-sm">
+            <div class="text-[12px] font-semibold uppercase tracking-wider text-slate-400">Backup &amp; Restore</div>
+            <div class="grid grid-cols-2 gap-2.5">
+              <button type="button" onclick="exportJSONBackup()" class="py-2.5 px-3 rounded-xl bg-[#007AFF]/10 text-[#007AFF] active:bg-[#007AFF]/20 text-[13px] font-semibold transition">
+                Export JSON
+              </button>
+              <label class="py-2.5 px-3 rounded-xl bg-[#F2F2F7] text-black active:bg-black/10 text-[13px] font-semibold text-center cursor-pointer transition">
+                Import JSON
+                <input type="file" accept=".json,application/json" class="hidden" onchange="importJSONBackup(event)" />
+              </label>
+            </div>
           </div>
         </div>
 
         <!-- Data Reset Options -->
-        <div class="bg-white rounded-2xl overflow-hidden border border-black/[0.04] divide-y divide-black/[0.06]">
+        <div class="bg-white rounded-2xl overflow-hidden border border-black/[0.06] shadow-sm divide-y divide-black/[0.06] shrink-0">
           <button type="button" onclick="resetSampleData()" class="w-full py-3.5 px-4 text-left text-[15px] font-medium text-[#007AFF] active:bg-black/5 transition">
             Restore Sample Day
           </button>
@@ -963,7 +972,7 @@
     const SUPABASE_ANON_KEY = 'sb_publishable_K7FmWRaMVrXeTtVqK3Gx_A_BOYtUigH';
     const CREDS_STORAGE_KEY = 'intentflow_supabase_creds_v1';
     const STORAGE_KEY = 'intentflow_ios_pwa_v1';
-    const APP_VERSION = '2.3';
+    const APP_VERSION = '2.7';
 
     /*************************************************************************
      * 1. CONSTANTS, CATEGORIES & PRIORITY META
@@ -1027,6 +1036,34 @@
       }
     };
     const CATEGORY_LIST = Object.values(CATEGORIES);
+
+    const CATEGORY_GUIDE_META = {
+      lifeManagement: {
+        role: 'Execution & Progress',
+        tagline: 'Planned action toward ambitions & life management',
+        description: 'Productivity refers to a dedicated time block in which you execute on planned tasks that makes progress towards personal ambitions or overall life management.'
+      },
+      relationships: {
+        role: 'Intentional Connection',
+        tagline: 'Present, quality time with others',
+        description: 'Relationship refers to any event in which you spend intentional quality time with other people.'
+      },
+      downtime: {
+        role: 'Nourishing Rest',
+        tagline: 'Hobbies, interests & restorative wellbeing',
+        description: 'Downtime refers to any period of time in which you are not actively doing anything productive, but instead spent on hobbies, interests or any other beneficial activities that nourishes your overall wellbeing.'
+      },
+      reflection: {
+        role: 'Planning & Communion',
+        tagline: 'Alignment with God & core values',
+        description: 'Reflection refers to a dedicated time block for planning, rather than execution. This period is also a time in which should be used for deep intentional communion with God as well as reflection on whether your current trajectory is aligned with your values.'
+      },
+      unintentional: {
+        role: 'Use Sparingly',
+        tagline: 'Detrimental drift that diminishes wellbeing',
+        description: 'Unproductive refers to any period of time in which you are not actively doing anything productive, but instead spent on detrimental activities that diminishes your overall wellbeing. Examples of this include oversleeping, doomscrolling, or gaming. These activities must only be engaged in sparingly.'
+      }
+    };
 
     const PRIORITIES = {
       high:   { id: 'high',   label: 'High',   rank: 3, bg: 'rgba(239, 68, 68, 0.12)',  color: '#DC2626', dot: '#EF4444' },
@@ -1231,6 +1268,34 @@
     }
 
     /**
+     * Category-based recurring habit helpers
+     */
+    function getHabitsForCategory(categoryId) {
+      return (state.habits || []).filter(h => h.category === categoryId);
+    }
+
+    function getHabitCompletionKey(blockId, instanceDate) {
+      return `${blockId}__${instanceDate}`;
+    }
+
+    function isHabitDoneForBlock(habit, blockId, instanceDate) {
+      if (!habit || !habit.completions || !blockId || !instanceDate) return false;
+      return Boolean(habit.completions[getHabitCompletionKey(blockId, instanceDate)]);
+    }
+
+    function toggleHabitForBlock(habitId, blockId, instanceDate) {
+      const h = state.habits.find(x => x.id === habitId);
+      if (!h || !blockId || !instanceDate) return;
+      if (!h.completions || typeof h.completions !== 'object') h.completions = {};
+      const key = getHabitCompletionKey(blockId, instanceDate);
+      if (h.completions[key]) delete h.completions[key];
+      else h.completions[key] = true;
+      saveState();
+      renderSheetTasks();
+      renderAll();
+    }
+
+    /**
      * Clusters overlapping timed blocks and assigns side-by-side column indices
      */
     function layoutOverlappingBlocks(blocks) {
@@ -1293,6 +1358,7 @@
     let state = {
       blocks: [],
       tasks: [],
+      habits: [],
       updatedAt: null,
       isSample: false,
       selectedDate: getTodayISO(),
@@ -1301,10 +1367,13 @@
       timelineMode: 'split',        // 'split' | 'planned' | 'actual'
       weekBlockType: 'planned',     // 'planned' | 'actual'
       calendarSearch: '',
+      tasksSubView: 'todos',        // 'todos' | 'habits'
       taskFilter: 'unscheduled',    // 'unscheduled' | 'scheduled' | 'completed'
       taskSearch: '',
       taskSort: 'priority',         // 'priority' | 'dueDate' | 'newest'
       quickTaskCat: '',
+      quickHabitCat: 'reflection',
+      guideCategory: 'lifeManagement',
       analyticsTimeframe: 'daily',  // 'daily' | 'weekly' | 'monthly'
       weekScrollInitialized: false
     };
@@ -1400,6 +1469,14 @@
           createdAt: t.createdAt || new Date().toISOString()
         };
       });
+
+      state.habits = (state.habits || []).map(h => ({
+        id: h.id || generateId('hab'),
+        title: h.title || 'Untitled Habit',
+        category: CATEGORIES[h.category] ? h.category : 'lifeManagement',
+        completions: (h.completions && typeof h.completions === 'object') ? h.completions : {},
+        createdAt: h.createdAt || new Date().toISOString()
+      }));
     }
 
     function createSampleData() {
@@ -1407,6 +1484,7 @@
       const tomorrow = addDays(today, 1);
       const blocks = [];
       const tasks = [];
+      const habits = [];
 
       const addB = (offset, blockType, title, category, startTime, endTime, extra = {}) => {
         const id = generateId('blk');
@@ -1480,7 +1558,24 @@
         }
       );
 
-      return { blocks, tasks };
+      habits.push(
+        {
+          id: generateId('hab'),
+          title: 'Read the Bible',
+          category: 'reflection',
+          completions: {},
+          createdAt: nowIso
+        },
+        {
+          id: generateId('hab'),
+          title: 'Review top 3 priorities',
+          category: 'lifeManagement',
+          completions: {},
+          createdAt: nowIso
+        }
+      );
+
+      return { blocks, tasks, habits };
     }
 
     function loadState() {
@@ -1491,6 +1586,7 @@
           if (Array.isArray(parsed.blocks) && Array.isArray(parsed.tasks)) {
             state.blocks = parsed.blocks;
             state.tasks = parsed.tasks;
+            state.habits = Array.isArray(parsed.habits) ? parsed.habits : [];
             state.isSample = Boolean(parsed.isSample);
             state.updatedAt = parsed.isSample ? null : (parsed.updatedAt || null);
             normalizeData();
@@ -1503,6 +1599,7 @@
       const sample = createSampleData();
       state.blocks = sample.blocks;
       state.tasks = sample.tasks;
+      state.habits = sample.habits;
       state.isSample = true;
       state.updatedAt = null;
       normalizeData();
@@ -1522,6 +1619,7 @@
         localStorage.setItem(STORAGE_KEY, JSON.stringify({
           blocks: state.blocks,
           tasks: state.tasks,
+          habits: state.habits,
           updatedAt: state.updatedAt,
           isSample: state.isSample
         }));
@@ -1719,7 +1817,7 @@
           .from('intentflow_data')
           .upsert({
             user_id: syncState.user.id,
-            payload: { blocks: state.blocks, tasks: state.tasks },
+            payload: { blocks: state.blocks, tasks: state.tasks, habits: state.habits },
             updated_at: nowIso
           }, { onConflict: 'user_id' });
 
@@ -1767,6 +1865,7 @@
         if ((state.isSample || !state.updatedAt || remoteTime > localTime) && data.payload) {
           state.blocks = Array.isArray(data.payload.blocks) ? data.payload.blocks : [];
           state.tasks = Array.isArray(data.payload.tasks) ? data.payload.tasks : [];
+          state.habits = Array.isArray(data.payload.habits) ? data.payload.habits : [];
           state.isSample = false;
           syncState.initialPullComplete = true;
           normalizeData();
@@ -1816,6 +1915,7 @@
             if (state.isSample || remoteTime > localTime) {
               state.blocks = Array.isArray(row.payload.blocks) ? row.payload.blocks : [];
               state.tasks = Array.isArray(row.payload.tasks) ? row.payload.tasks : [];
+              state.habits = Array.isArray(row.payload.habits) ? row.payload.habits : [];
               state.isSample = false;
               normalizeData();
               saveState({ skipCloud: true, customUpdatedAt: row.updated_at });
@@ -2142,7 +2242,10 @@
         const height = Math.max(26, (endM - startM) * (HOUR_HEIGHT / 60) - 2);
 
         const linked = state.tasks.filter(t => isTaskLinkedToBlock(t, b.masterId));
-        const done = linked.filter(t => t.isCompleted).length;
+        const catHabits = getHabitsForCategory(b.category);
+        const totalChecklist = catHabits.length + linked.length;
+        const doneHabits = catHabits.filter(h => isHabitDoneForBlock(h, b.masterId, b.instanceDate)).length;
+        const done = doneHabits + linked.filter(t => t.isCompleted).length;
         const isRec = b.recurrence && b.recurrence !== 'none';
         const leftCss = `calc(${(col / totalCols) * 100}% + 2px)`;
         const widthCss = `calc(${(1 / totalCols) * 100}% - 4px)`;
@@ -2178,9 +2281,9 @@
                 ${isRec ? `<span class="text-[11px] opacity-80" title="Recurring">&#8635;</span>` : ''}
                 <span class="truncate">${escapeHTML(b.title)}</span>
               </span>
-              ${linked.length > 0 ? `
-                <span class="text-[10px] font-bold px-1.5 py-0.5 rounded-md shrink-0 ${done === linked.length ? 'bg-[#34C759]/20 text-[#1E8238]' : 'bg-white/80 text-slate-700'}">
-                  &#10003; ${done}/${linked.length}
+              ${totalChecklist > 0 ? `
+                <span class="text-[10px] font-bold px-1.5 py-0.5 rounded-md shrink-0 ${done === totalChecklist ? 'bg-[#34C759]/20 text-[#1E8238]' : 'bg-white/80 text-slate-700'}">
+                  &#10003; ${done}/${totalChecklist}
                 </span>
               ` : ''}
             </div>
@@ -3114,7 +3217,7 @@
         return `
           <button
             type="button"
-            onclick="sheetState.category='${cat.id}'; renderSheetCategoryPills();"
+            onclick="sheetState.category='${cat.id}'; renderSheetCategoryPills(); renderSheetTasks();"
             style="${active ? `background:${cat.color}; color:#FFF;` : `background:${cat.softBg}; color:${cat.text};`}"
             class="px-3 py-1.5 rounded-full text-[12px] font-semibold transition flex items-center gap-1.5"
           >
@@ -3126,14 +3229,44 @@
     }
 
     function renderSheetTasks() {
+      const cat = CATEGORIES[sheetState.category] || CATEGORIES.lifeManagement;
+      const catHabits = getHabitsForCategory(sheetState.category);
       const linked = state.tasks.filter(t => sheetState.pendingTaskIds.includes(t.id));
-      document.getElementById('sheet-assigned-count').textContent = `${linked.length} linked`;
+      const totalItems = catHabits.length + linked.length;
+
+      const countParts = [];
+      if (catHabits.length > 0) countParts.push(`${catHabits.length} habit${catHabits.length > 1 ? 's' : ''}`);
+      if (linked.length > 0) countParts.push(`${linked.length} to-do${linked.length > 1 ? 's' : ''}`);
+      document.getElementById('sheet-assigned-count').textContent = countParts.length > 0 ? countParts.join(' · ') : '0 items';
 
       const linkedEl = document.getElementById('sheet-linked-tasks');
-      if (linked.length === 0) {
-        linkedEl.innerHTML = `<p class="text-[12px] text-slate-400">No tasks assigned yet.</p>`;
+      if (totalItems === 0) {
+        linkedEl.innerHTML = `<p class="text-[12px] text-slate-400">No habits or tasks assigned yet.</p>`;
       } else {
-        linkedEl.innerHTML = linked.map(t => `
+        const blockId = sheetState.editingId;
+        const instDate = sheetState.instanceDate || state.selectedDate;
+
+        // 1. Category Habits prioritised FIRST
+        const habitsHtml = catHabits.map(h => {
+          const isDone = blockId ? isHabitDoneForBlock(h, blockId, instDate) : false;
+          return `
+            <div class="flex items-center justify-between gap-2 p-2.5 rounded-xl border border-black/[0.04]" style="background:${cat.softBg};">
+              <label class="flex items-center gap-2.5 flex-1 min-w-0">
+                <input
+                  type="checkbox"
+                  ${isDone ? 'checked' : ''}
+                  ${blockId ? `onchange="toggleHabitForBlock('${h.id}', '${blockId}', '${instDate}')"` : 'disabled'}
+                  class="w-5 h-5 rounded-full accent-[#007AFF] ${blockId ? 'cursor-pointer' : 'opacity-50'}"
+                />
+                <span class="text-[13px] font-semibold truncate ${isDone ? 'line-through opacity-55' : ''}" style="color:${cat.text};">${escapeHTML(h.title)}</span>
+              </label>
+              <span class="text-[10px] font-bold uppercase px-2 py-0.5 rounded-full bg-white/80 shrink-0" style="color:${cat.text};">Habit</span>
+            </div>
+          `;
+        }).join('');
+
+        // 2. Linked To-Dos BELOW Habits
+        const tasksHtml = linked.map(t => `
           <div class="flex items-center justify-between gap-2 p-2.5 rounded-xl bg-[#F2F2F7]">
             <label class="flex items-center gap-2.5 flex-1 min-w-0">
               <input type="checkbox" ${t.isCompleted ? 'checked' : ''} onchange="toggleTaskInSheet('${t.id}')" class="w-5 h-5 rounded-full accent-[#007AFF]" />
@@ -3142,6 +3275,8 @@
             <button type="button" onclick="unlinkTaskInSheet('${t.id}')" class="text-[12px] font-semibold text-slate-400 active:text-[#FF3B30] px-1.5">Unlink</button>
           </div>
         `).join('');
+
+        linkedEl.innerHTML = habitsHtml + tasksHtml;
       }
 
       const available = state.tasks.filter(t =>
@@ -3524,8 +3659,102 @@
     }
 
     /*************************************************************************
-     * 8. TASKS TAB, TASK DETAIL SHEET & ASSIGN-TO-BLOCK SHEET
+     * 8. TASKS TAB, CATEGORY HABITS, TASK DETAIL SHEET & ASSIGN-TO-BLOCK SHEET
      *************************************************************************/
+    function setTasksSubView(sub) {
+      state.tasksSubView = sub;
+      renderTasksTab();
+    }
+
+    function handleQuickAddHabit(e) {
+      e.preventDefault();
+      const input = document.getElementById('quick-habit-input');
+      const title = input.value.trim();
+      if (!title) return;
+      const catId = CATEGORIES[state.quickHabitCat] ? state.quickHabitCat : 'lifeManagement';
+
+      state.habits.unshift({
+        id: generateId('hab'),
+        title,
+        category: catId,
+        completions: {},
+        createdAt: new Date().toISOString()
+      });
+
+      input.value = '';
+      saveState();
+      renderAll();
+      showToast(`Habit added to ${CATEGORIES[catId].name}`);
+    }
+
+    function deleteHabit(habitId) {
+      state.habits = state.habits.filter(h => h.id !== habitId);
+      saveState();
+      renderAll();
+      showToast('Habit deleted');
+    }
+
+    function renderHabitsPane() {
+      const pillsEl = document.getElementById('quick-habit-cat-pills');
+      if (pillsEl) {
+        pillsEl.innerHTML = CATEGORY_LIST.map(cat => {
+          const active = state.quickHabitCat === cat.id;
+          return `
+            <button type="button" onclick="state.quickHabitCat='${cat.id}'; renderHabitsPane();"
+              style="${active ? `background:${cat.color};color:#FFF;` : `background:${cat.softBg};color:${cat.text};`}"
+              class="px-2.5 py-1 rounded-full text-[11px] font-semibold shrink-0 transition flex items-center gap-1">
+              <span class="w-1.5 h-1.5 rounded-full" style="background:${active ? '#FFF' : cat.color}"></span>
+              ${cat.name}
+            </button>
+          `;
+        }).join('');
+      }
+
+      const container = document.getElementById('habits-grouped-container');
+      if (!container) return;
+
+      const totalHabits = (state.habits || []).length;
+      if (totalHabits === 0) {
+        container.innerHTML = `
+          <div class="bg-white rounded-2xl p-8 text-center space-y-1.5 border border-black/[0.04]">
+            <div class="text-[14px] font-semibold text-slate-700">No category habits yet</div>
+            <p class="text-[12px] text-slate-400">Add a habit above (like "Read the Bible" under Reflection) and it will automatically appear inside every calendar block in that category.</p>
+          </div>
+        `;
+        return;
+      }
+
+      container.innerHTML = CATEGORY_LIST.map(cat => {
+        const items = getHabitsForCategory(cat.id);
+        if (items.length === 0) return '';
+        return `
+          <div class="bg-white rounded-2xl p-3.5 border border-black/[0.04] shadow-sm space-y-2.5">
+            <div class="flex items-center justify-between gap-2">
+              <div class="flex items-center gap-2 min-w-0">
+                <span class="w-2.5 h-2.5 rounded-full shrink-0" style="background:${cat.color}"></span>
+                <h3 class="text-[14px] font-bold text-black truncate">${cat.name}</h3>
+              </div>
+              <span class="text-[11px] font-semibold px-2 py-0.5 rounded-full shrink-0" style="background:${cat.softBg};color:${cat.text};">
+                ${items.length} habit${items.length > 1 ? 's' : ''}
+              </span>
+            </div>
+            <div class="space-y-1.5">
+              ${items.map(h => `
+                <div class="flex items-center justify-between gap-2 px-3 py-2.5 rounded-xl bg-[#F2F2F7]">
+                  <div class="flex items-center gap-2 min-w-0">
+                    <span class="text-[13px]" style="color:${cat.color};">&#8635;</span>
+                    <span class="text-[14px] font-medium text-black truncate">${escapeHTML(h.title)}</span>
+                  </div>
+                  <button type="button" onclick="deleteHabit('${h.id}')" class="text-[12px] font-semibold text-[#FF3B30] active:opacity-60 shrink-0 px-1">Delete</button>
+                </div>
+              `).join('')}
+            </div>
+            <div class="text-[11px] text-slate-400">Auto-nestled at top of all ${cat.name} blocks</div>
+          </div>
+        `;
+      }).join('');
+    }
+
     function setTaskFilter(f) {
       state.taskFilter = f;
       renderTasksTab();
@@ -3805,6 +4034,29 @@
     }
 
     function renderTasksTab() {
+      const todosBtn = document.getElementById('tasks-sub-todos');
+      const habitsBtn = document.getElementById('tasks-sub-habits');
+      const todosPane = document.getElementById('tasks-todos-pane');
+      const habitsPane = document.getElementById('tasks-habits-pane');
+      const habitCount = (state.habits || []).length;
+
+      if (todosBtn && habitsBtn) {
+        todosBtn.textContent = 'To-Dos';
+        habitsBtn.textContent = `Habits (${habitCount})`;
+        todosBtn.className = state.tasksSubView === 'todos'
+          ? 'py-1.5 rounded-[7px] text-[12px] font-semibold bg-white text-black shadow-sm transition'
+          : 'py-1.5 rounded-[7px] text-[12px] font-semibold text-slate-600 transition';
+        habitsBtn.className = state.tasksSubView === 'habits'
+          ? 'py-1.5 rounded-[7px] text-[12px] font-semibold bg-white text-black shadow-sm transition'
+          : 'py-1.5 rounded-[7px] text-[12px] font-semibold text-slate-600 transition';
+      }
+      if (todosPane && habitsPane) {
+        todosPane.classList.toggle('hidden', state.tasksSubView !== 'todos');
+        habitsPane.classList.toggle('hidden', state.tasksSubView !== 'habits');
+      }
+
+      renderHabitsPane();
+
       document.getElementById('quick-task-cat-pills').innerHTML =
         `<button type="button" onclick="state.quickTaskCat=''; renderTasksTab();" class="px-2.5 py-1 rounded-full text-[11px] font-semibold shrink-0 ${state.quickTaskCat === '' ? 'bg-black text-white' : 'bg-[#F2F2F7] text-slate-600'}">General</button>` +
         CATEGORY_LIST.map(cat => {
@@ -3905,11 +4157,219 @@
     }
 
     /*************************************************************************
-     * 9. INSIGHTS TAB (RECURRING-AWARE ANALYTICS, DONUT, DELTA & LEAK MAP)
+     * 9. INSIGHTS TAB (COMPARATIVE ANALYSIS, DONUT, DELTA & LEAK MAP)
      *************************************************************************/
     function setAnalyticsTimeframe(tf) {
       state.analyticsTimeframe = tf;
       renderInsightsTab();
+    }
+
+    function computePeriodMetrics(dateRange) {
+      const plannedByCat = {};
+      const actualByCat = {};
+      CATEGORY_LIST.forEach(c => { plannedByCat[c.id] = 0; actualByCat[c.id] = 0; });
+
+      const expandedTimed = [];
+      for (const iso of dateRange) {
+        const dayItems = getBlocksForDate(iso).filter(b => !b.allDay);
+        expandedTimed.push(...dayItems);
+      }
+
+      expandedTimed.forEach(b => {
+        const h = getBlockDurationHours(b);
+        if (b.blockType === 'planned') plannedByCat[b.category] += h;
+        else actualByCat[b.category] += h;
+      });
+
+      const totalPlanned = Object.values(plannedByCat).reduce((a, b) => a + b, 0);
+      const totalActual = Object.values(actualByCat).reduce((a, b) => a + b, 0);
+      const unprodActual = actualByCat.unintentional || 0;
+      const score = totalActual > 0 ? Math.round(((totalActual - unprodActual) / totalActual) * 100) : null;
+
+      return { expandedTimed, plannedByCat, actualByCat, totalPlanned, totalActual, unprodActual, score };
+    }
+
+    function renderComparativeAnalysis(timeframe, selectedDate, currentMetrics) {
+      const titleEl = document.getElementById('comp-title');
+      const subEl = document.getElementById('comp-subtitle');
+      const badgeEl = document.getElementById('comp-sample-badge');
+      const kpisEl = document.getElementById('comp-kpis');
+      const chartTitleEl = document.getElementById('comp-chart-title');
+      const chartEl = document.getElementById('comp-trend-chart');
+      const catDeltasEl = document.getElementById('comp-cat-deltas');
+      if (!kpisEl || !chartEl) return;
+
+      const buckets = [];
+      let periodUnit = 'day';
+      let windowLabel = 'Last 30 Days';
+
+      if (timeframe === 'daily') {
+        periodUnit = 'day';
+        windowLabel = 'Last 30 Days';
+        for (let i = 29; i >= 0; i--) {
+          const iso = addDays(selectedDate, -i);
+          const d = parseDateISO(iso);
+          buckets.push({
+            label: `${d.getMonth() + 1}/${d.getDate()}`,
+            shortLabel: i === 0 ? 'Sel' : (i % 7 === 0 ? `${d.getDate()}` : ''),
+            isSelected: i === 0,
+            metrics: computePeriodMetrics([iso])
+          });
+        }
+      } else if (timeframe === 'weekly') {
+        periodUnit = 'week';
+        windowLabel = 'Last 3 Months';
+        for (let i = 11; i >= 0; i--) {
+          const refIso = addDays(selectedDate, -i * 7);
+          const wkDates = getWeekDates(refIso);
+          const mon = parseDateISO(wkDates[0]);
+          buckets.push({
+            label: `Wk ${mon.toLocaleDateString('en-US', { month: 'short', day: 'numeric' })}`,
+            shortLabel: i === 0 ? 'Now' : (i % 3 === 0 ? `${mon.getMonth() + 1}/${mon.getDate()}` : ''),
+            isSelected: i === 0,
+            metrics: computePeriodMetrics(wkDates)
+          });
+        }
+      } else {
+        periodUnit = 'month';
+        windowLabel = 'Last 1 Year';
+        const monthShortNames = ['J', 'F', 'M', 'A', 'M', 'J', 'J', 'A', 'S', 'O', 'N', 'D'];
+        for (let i = 11; i >= 0; i--) {
+          const refIso = addMonths(selectedDate, -i);
+          const mDates = getMonthDates(refIso);
+          const d = parseDateISO(mDates[0]);
+          buckets.push({
+            label: d.toLocaleDateString('en-US', { month: 'short', year: '2-digit' }),
+            shortLabel: monthShortNames[d.getMonth()],
+            isSelected: i === 0,
+            metrics: computePeriodMetrics(mDates)
+          });
+        }
+      }
+
+      const activeBuckets = buckets.filter(b => b.metrics.totalActual > 0);
+      const activeCount = activeBuckets.length;
+
+      titleEl.textContent = `Comparative Analysis`;
+      subEl.textContent = `Selected ${periodUnit} vs. ${windowLabel} avg`;
+      badgeEl.textContent = `${activeCount}/${buckets.length} active ${periodUnit}s`;
+      chartTitleEl.textContent = `${windowLabel} Actual Hours Trend`;
+
+      // Calculate baseline averages across active periods in window
+      const avgActual = activeCount > 0 ? activeBuckets.reduce((s, b) => s + b.metrics.totalActual, 0) / activeCount : 0;
+      const avgScore = activeCount > 0 ? Math.round(activeBuckets.reduce((s, b) => s + (b.metrics.score ?? 0), 0) / activeCount) : null;
+      const avgByCat = {};
+      CATEGORY_LIST.forEach(c => {
+        avgByCat[c.id] = activeCount > 0
+          ? activeBuckets.reduce((s, b) => s + (b.metrics.actualByCat[c.id] || 0), 0) / activeCount
+          : 0;
+      });
+
+      const formatDeltaPill = (diff, unit, invertGood = false) => {
+        if (diff === null || Math.abs(diff) < 0.05) {
+          return `<span class="text-[10px] font-bold px-1.5 py-0.5 rounded-full bg-slate-200/70 text-slate-500">0${unit}</span>`;
+        }
+        const isGood = invertGood ? diff < 0 : diff > 0;
+        const sign = diff > 0 ? '+' : '';
+        const valStr = unit === '%' ? Math.round(diff) : diff.toFixed(1);
+        return `<span class="text-[10px] font-bold px-1.5 py-0.5 rounded-full ${isGood ? 'bg-[#34C759]/15 text-[#1E8238]' : 'bg-[#FF3B30]/12 text-[#DC2626]'}">${sign}${valStr}${unit}</span>`;
+      };
+
+      const scoreDiff = (currentMetrics.score !== null && avgScore !== null) ? currentMetrics.score - avgScore : null;
+      const actualDiff = activeCount > 0 ? currentMetrics.totalActual - avgActual : null;
+      const prodDiff = activeCount > 0 ? (currentMetrics.actualByCat.lifeManagement || 0) - (avgByCat.lifeManagement || 0) : null;
+      const unprodDiff = activeCount > 0 ? (currentMetrics.unprodActual || 0) - (avgByCat.unintentional || 0) : null;
+
+      kpisEl.innerHTML = `
+        <div class="p-2.5 rounded-xl bg-[#F2F2F7] space-y-1">
+          <div class="flex items-center justify-between gap-1">
+            <span class="text-[10px] font-semibold uppercase text-slate-500">Intentionality</span>
+            ${formatDeltaPill(scoreDiff, '%', false)}
+          </div>
+          <div class="text-[17px] font-bold text-black">${currentMetrics.score !== null ? `${currentMetrics.score}%` : '—'}</div>
+          <div class="text-[10px] text-slate-500">Avg: ${avgScore !== null ? `${avgScore}%` : '—'}</div>
+        </div>
+
+        <div class="p-2.5 rounded-xl bg-[#F2F2F7] space-y-1">
+          <div class="flex items-center justify-between gap-1">
+            <span class="text-[10px] font-semibold uppercase text-slate-500">Tracked Time</span>
+            ${formatDeltaPill(actualDiff, 'h', false)}
+          </div>
+          <div class="text-[17px] font-bold text-black">${currentMetrics.totalActual.toFixed(1)}h</div>
+          <div class="text-[10px] text-slate-500">Avg: ${avgActual.toFixed(1)}h</div>
+        </div>
+
+        <div class="p-2.5 rounded-xl bg-[#F2F2F7] space-y-1">
+          <div class="flex items-center justify-between gap-1">
+            <span class="text-[10px] font-semibold uppercase text-slate-500">Productivity</span>
+            ${formatDeltaPill(prodDiff, 'h', false)}
+          </div>
+          <div class="text-[17px] font-bold text-[#1D4ED8]">${(currentMetrics.actualByCat.lifeManagement || 0).toFixed(1)}h</div>
+          <div class="text-[10px] text-slate-500">Avg: ${(avgByCat.lifeManagement || 0).toFixed(1)}h</div>
+        </div>
+
+        <div class="p-2.5 rounded-xl bg-[#F2F2F7] space-y-1">
+          <div class="flex items-center justify-between gap-1">
+            <span class="text-[10px] font-semibold uppercase text-slate-500">Unproductive</span>
+            ${formatDeltaPill(unprodDiff, 'h', true)}
+          </div>
+          <div class="text-[17px] font-bold text-[#B91C1C]">${currentMetrics.unprodActual.toFixed(1)}h</div>
+          <div class="text-[10px] text-slate-500">Avg: ${(avgByCat.unintentional || 0).toFixed(1)}h</div>
+        </div>
+      `;
+
+      // Render Bar Trend Chart
+      const maxVal = Math.max(1, ...buckets.map(b => b.metrics.totalActual));
+      const avgLineBottomPct = Math.min(100, Math.round((avgActual / maxVal) * 100));
+      const gapClass = buckets.length > 15 ? 'gap-[2px]' : 'gap-1.5';
+
+      chartEl.innerHTML = `
+        <div class="relative h-[88px] flex items-end ${gapClass} pt-2">
+          ${avgActual > 0 ? `
+            <div style="bottom:${avgLineBottomPct}%;" class="absolute left-0 right-0 border-t border-dashed border-[#007AFF]/45 pointer-events-none z-10"></div>
+          ` : ''}
+          ${buckets.map(b => {
+            const hrs = b.metrics.totalActual;
+            const hPct = hrs > 0 ? Math.max(8, Math.round((hrs / maxVal) * 100)) : 4;
+            const barColor = b.isSelected
+              ? '#007AFF'
+              : hrs > 0
+                ? (b.metrics.score !== null && b.metrics.score < 70 ? '#FCA5A5' : '#CBD5E1')
+                : '#E5E7EB';
+            return `
+              <div class="flex-1 h-full flex flex-col justify-end items-center min-w-0" title="${escapeHTML(b.label)}: ${hrs.toFixed(1)}h">
+                <div style="height:${hPct}%; background:${barColor};" class="w-full rounded-t-[3px] transition-all"></div>
+              </div>
+            `;
+          }).join('')}
+        </div>
+        <div class="flex items-center justify-between mt-1.5 text-[9px] font-semibold text-slate-400">
+          ${buckets.length <= 12
+            ? buckets.map(b => `<span class="flex-1 text-center truncate ${b.isSelected ? 'text-[#007AFF] font-bold' : ''}">${escapeHTML(b.shortLabel)}</span>`).join('')
+            : `<span>${escapeHTML(buckets[0].label)}</span><span>Avg: ${avgActual.toFixed(1)}h</span><span class="text-[#007AFF] font-bold">${escapeHTML(buckets[buckets.length - 1].label)}</span>`
+          }
+        </div>
+      `;
+
+      // Category vs Baseline Average rows
+      catDeltasEl.innerHTML = CATEGORY_LIST.map(cat => {
+        const cur = currentMetrics.actualByCat[cat.id] || 0;
+        const avg = avgByCat[cat.id] || 0;
+        const diff = activeCount > 0 ? cur - avg : null;
+        return `
+          <div class="flex items-center justify-between text-[12px] gap-2">
+            <div class="flex items-center gap-2 min-w-0">
+              <span class="w-2 h-2 rounded-full shrink-0" style="background:${cat.color}"></span>
+              <span class="font-medium text-slate-700 truncate">${cat.name}</span>
+            </div>
+            <div class="flex items-center gap-2 shrink-0">
+              <span class="font-semibold text-black">${cur.toFixed(1)}h</span>
+              <span class="text-[11px] text-slate-400">vs ${avg.toFixed(1)}h</span>
+              ${formatDeltaPill(diff, 'h', cat.id === 'unintentional')}
+            </div>
+          </div>
+        `;
+      }).join('');
     }
 
     function renderInsightsTab() {
@@ -3937,25 +4397,8 @@
 
       document.getElementById('insights-range-label').textContent = label;
 
-      const expandedTimed = [];
-      for (const iso of dateRange) {
-        const dayItems = getBlocksForDate(iso).filter(b => !b.allDay);
-        expandedTimed.push(...dayItems);
-      }
-
-      const plannedByCat = {};
-      const actualByCat = {};
-      CATEGORY_LIST.forEach(c => { plannedByCat[c.id] = 0; actualByCat[c.id] = 0; });
-
-      expandedTimed.forEach(b => {
-        const h = getBlockDurationHours(b);
-        if (b.blockType === 'planned') plannedByCat[b.category] += h;
-        else actualByCat[b.category] += h;
-      });
-
-      const totalPlanned = Object.values(plannedByCat).reduce((a, b) => a + b, 0);
-      const totalActual = Object.values(actualByCat).reduce((a, b) => a + b, 0);
-      const unintActual = actualByCat.unintentional || 0;
+      const currentMetrics = computePeriodMetrics(dateRange);
+      const { expandedTimed, plannedByCat, actualByCat, totalPlanned, totalActual, unprodActual: unintActual } = currentMetrics;
 
       document.getElementById('hero-actual-hrs').textContent = `${totalActual.toFixed(1)}h`;
       document.getElementById('hero-planned-hrs').textContent = `${totalPlanned.toFixed(1)}h`;
@@ -3967,6 +4410,9 @@
         document.getElementById('hero-score').textContent = '—';
         document.getElementById('hero-sub').textContent = 'Log actual blocks to score';
       }
+
+      // Render Comparative Analysis (30-day / 3-month / 1-year)
+      renderComparativeAnalysis(state.analyticsTimeframe, state.selectedDate, currentMetrics);
 
       // 1. SVG Donut Chart
       document.getElementById('donut-total-label').textContent = `${totalActual.toFixed(1)}h`;
@@ -4090,12 +4536,57 @@
     }
 
     /*************************************************************************
-     * 10. SETTINGS, JSON BACKUP / RESTORE & INIT
+     * 10. SETTINGS, DYNAMIC CATEGORY GUIDE, JSON BACKUP / RESTORE & INIT
      *************************************************************************/
+    function selectGuideCategory(catId) {
+      if (!CATEGORIES[catId]) return;
+      state.guideCategory = catId;
+      renderCategoryGuide();
+    }
+
+    function renderCategoryGuide() {
+      const pillsEl = document.getElementById('category-guide-pills');
+      const detailEl = document.getElementById('category-guide-detail');
+      if (!pillsEl || !detailEl) return;
+
+      const activeId = CATEGORIES[state.guideCategory] ? state.guideCategory : 'lifeManagement';
+      const activeCat = CATEGORIES[activeId];
+      const activeMeta = CATEGORY_GUIDE_META[activeId];
+
+      pillsEl.innerHTML = CATEGORY_LIST.map(cat => {
+        const active = cat.id === activeId;
+        return `
+          <button
+            type="button"
+            onclick="selectGuideCategory('${cat.id}')"
+            style="${active ? `background:${cat.color};color:#FFF;` : `background:${cat.softBg};color:${cat.text};`}"
+            class="px-2.5 py-1 rounded-full text-[11px] font-semibold transition flex items-center gap-1.5"
+          >
+            <span class="w-1.5 h-1.5 rounded-full" style="background:${active ? '#FFF' : cat.color}"></span>
+            ${cat.name}
+          </button>
+        `;
+      }).join('');
+
+      detailEl.style.backgroundColor = activeCat.softBg;
+      detailEl.style.borderColor = `${activeCat.color}40`;
+      detailEl.innerHTML = `
+        <div class="flex items-center justify-between gap-2 mb-1.5">
+          <div class="flex items-center gap-2 min-w-0">
+            <span class="w-2.5 h-2.5 rounded-full shrink-0" style="background:${activeCat.color}"></span>
+            <span class="text-[14px] font-bold truncate" style="color:${activeCat.text};">${activeCat.name}</span>
+          </div>
+          <span class="text-[10px] font-bold uppercase px-2 py-0.5 rounded-full bg-white/80 shrink-0" style="color:${activeCat.text};">${activeMeta.role}</span>
+        </div>
+        <p class="text-[12.5px] leading-relaxed text-slate-800">${escapeHTML(activeMeta.description)}</p>
+      `;
+    }
+
     function openSettingsSheet() {
       const verBadge = document.getElementById('app-version-badge');
       if (verBadge) verBadge.textContent = `IntentFlow v${APP_VERSION}`;
       renderCloudSyncUI();
+      renderCategoryGuide();
       openSheetEl('settings-sheet');
     }
 
@@ -4104,7 +4595,7 @@
     }
 
     function exportJSONBackup() {
-      const dataStr = JSON.stringify({ blocks: state.blocks, tasks: state.tasks }, null, 2);
+      const dataStr = JSON.stringify({ blocks: state.blocks, tasks: state.tasks, habits: state.habits }, null, 2);
       const blob = new Blob([dataStr], { type: 'application/json' });
       const url = URL.createObjectURL(blob);
       const a = document.createElement('a');
@@ -4125,6 +4616,7 @@
           if (Array.isArray(parsed.blocks) && Array.isArray(parsed.tasks)) {
             state.blocks = parsed.blocks;
             state.tasks = parsed.tasks;
+            state.habits = Array.isArray(parsed.habits) ? parsed.habits : [];
             normalizeData();
             saveState();
             renderAll();
@@ -4145,6 +4637,7 @@
       const sample = createSampleData();
       state.blocks = sample.blocks;
       state.tasks = sample.tasks;
+      state.habits = sample.habits;
       state.selectedDate = getTodayISO();
       normalizeData();
       saveState();
@@ -4156,6 +4649,7 @@
     function clearAllData() {
       state.blocks = [];
       state.tasks = [];
+      state.habits = [];
       saveState();
       renderAll();
       closeSettingsSheet();
