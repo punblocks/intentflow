@@ -859,12 +859,26 @@
         <div class="w-9 h-1 rounded-full bg-black/15 mx-auto mb-2.5"></div>
         <div class="flex items-center justify-between">
           <span class="w-12"></span>
-      <div class="p-4 overflow-y-auto ios-scroll flex flex-col gap-4 safe-bottom">
+          <h3 class="text-[16px] font-bold text-black">Cloud Sync &amp; Settings</h3>
+          <button type="button" onclick="closeSettingsSheet()" class="text-[15px] text-[#007AFF] font-semibold">Done</button>
+        </div>
+      </div>
+
+      <div class="flex-1 min-h-0 p-4 overflow-y-auto ios-scroll flex flex-col gap-4 safe-bottom">
         <!-- Cloud Sync Card -->
         <div class="bg-white rounded-2xl p-4 space-y-3 border border-black/[0.06] shadow-sm shrink-0">
           <div class="flex items-center justify-between">
             <div class="text-[12px] font-semibold uppercase tracking-wider text-slate-400">Automatic Cloud Sync</div>
             <span id="sheet-sync-pill" class="text-[11px] font-semibold px-2 py-0.5 rounded-full bg-slate-100 text-slate-500">Local Only</span>
+          </div>
+          <div id="cloud-sync-body" class="space-y-3"></div>
+        </div>
+
+        <!-- App Updates Card -->
+        <div class="bg-white rounded-2xl p-4 space-y-3 border border-black/[0.06] shadow-sm shrink-0">
+          <div class="flex items-center justify-between">
+            <div class="text-[12px] font-semibold uppercase tracking-wider text-slate-400">App Updates</div>
+            <span id="app-version-badge" class="text-[11px] font-semibold px-2.5 py-0.5 rounded-full bg-[#007AFF]/10 text-[#007AFF]">IntentFlow v2.8</span>
           </div>
           <div id="cloud-sync-body" class="space-y-3"></div>
         </div>
@@ -972,7 +986,7 @@
     const SUPABASE_ANON_KEY = 'sb_publishable_K7FmWRaMVrXeTtVqK3Gx_A_BOYtUigH';
     const CREDS_STORAGE_KEY = 'intentflow_supabase_creds_v1';
     const STORAGE_KEY = 'intentflow_ios_pwa_v1';
-    const APP_VERSION = '2.7';
+    const APP_VERSION = '2.8';
 
     /*************************************************************************
      * 1. CONSTANTS, CATEGORIES & PRIORITY META
