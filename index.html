@@ -169,6 +169,49 @@
       background-color: rgba(0, 122, 255, 0.06) !important;
       box-shadow: inset 0 0 0 2px rgba(0, 122, 255, 0.35);
     }
+
+    /* Apple Calendar-style AM/PM Segmented Slider */
+    .ampm-slider {
+      position: relative;
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      padding: 2px;
+      border-radius: 9px;
+      background-color: rgba(118, 118, 128, 0.14);
+      width: 82px;
+      height: 34px;
+      flex-shrink: 0;
+    }
+    .ampm-thumb {
+      position: absolute;
+      top: 2px;
+      left: 2px;
+      width: calc(50% - 2px);
+      height: calc(100% - 4px);
+      background: #FFFFFF;
+      border-radius: 7px;
+      box-shadow: 0 1px 3px rgba(0, 0, 0, 0.14), 0 0.5px 1px rgba(0, 0, 0, 0.06);
+      transition: transform 0.22s cubic-bezier(0.32, 0.72, 0, 1);
+      pointer-events: none;
+    }
+    .ampm-slider[data-period="PM"] .ampm-thumb {
+      transform: translateX(100%);
+    }
+    .ampm-btn {
+      position: relative;
+      z-index: 1;
+      font-size: 12px;
+      font-weight: 600;
+      color: #64748B;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: color 0.18s ease;
+    }
+    .ampm-slider[data-period="AM"] .ampm-btn[data-val="AM"],
+    .ampm-slider[data-period="PM"] .ampm-btn[data-val="PM"] {
+      color: #000000;
+    }
   </style>
 </head>
 <body class="flex flex-col h-[100dvh] w-full max-w-[540px] mx-auto bg-[#F2F2F7] relative shadow-2xl">
@@ -271,8 +314,36 @@
       </div>
     </div>
 
-    <!-- Insights Sub-Header: Daily | Weekly | Monthly -->
-    <div id="insights-subheader" class="hidden mt-2">
+    <!-- Insights Sub-Header: Date Switcher + Daily | Weekly | Monthly -->
+    <div id="insights-subheader" class="hidden mt-1.5 space-y-2">
+      <div class="flex items-center justify-between gap-2">
+        <div class="flex items-center gap-0.5 min-w-0">
+          <button onclick="navigateInsights(-1)" class="w-8 h-8 rounded-full active:bg-black/5 flex items-center justify-center text-[#007AFF] shrink-0" aria-label="Previous period">
+            <svg class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.4">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M15 19l-7-7 7-7" />
+            </svg>
+          </button>
+
+          <div class="relative inline-flex items-center gap-1 px-1.5 py-1 rounded-lg active:bg-black/5 min-w-0">
+            <span id="insights-date-display" class="text-[15px] font-semibold text-black truncate">Today</span>
+            <svg class="w-3.5 h-3.5 text-slate-400 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.4">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7" />
+            </svg>
+            <input id="insights-date-picker" type="date" onchange="jumpToDate(this.value)" aria-label="Jump to date" class="absolute inset-0 opacity-0 cursor-pointer w-full h-full" />
+          </div>
+
+          <button onclick="navigateInsights(1)" class="w-8 h-8 rounded-full active:bg-black/5 flex items-center justify-center text-[#007AFF] shrink-0" aria-label="Next period">
+            <svg class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.4">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7" />
+            </svg>
+          </button>
+        </div>
+
+        <button id="btn-insights-today" onclick="goToToday()" class="px-2.5 py-1 rounded-full bg-black/5 active:bg-black/10 text-[12px] font-semibold text-[#007AFF] shrink-0 transition">
+          Today
+        </button>
+      </div>
+
       <div class="grid grid-cols-3 p-[2px] rounded-[9px] bg-black/[0.07]">
         <button id="tf-daily" onclick="setAnalyticsTimeframe('daily')" class="py-1.5 rounded-[7px] text-[12px] font-semibold transition-all">Daily</button>
         <button id="tf-weekly" onclick="setAnalyticsTimeframe('weekly')" class="py-1.5 rounded-[7px] text-[12px] font-semibold transition-all">Weekly</button>
@@ -421,10 +492,9 @@
           </select>
         </div>
 
-        <!-- Filter Segmented Control -->
-        <div class="grid grid-cols-3 p-[2px] rounded-[9px] bg-black/[0.07]">
-          <button id="task-filter-unscheduled" onclick="setTaskFilter('unscheduled')" class="py-1.5 rounded-[7px] text-[12px] font-semibold transition">Unscheduled</button>
-          <button id="task-filter-scheduled" onclick="setTaskFilter('scheduled')" class="py-1.5 rounded-[7px] text-[12px] font-semibold transition">Scheduled</button>
+        <!-- Filter Segmented Control: Pending | Completed -->
+        <div class="grid grid-cols-2 p-[2px] rounded-[9px] bg-black/[0.07]">
+          <button id="task-filter-pending" onclick="setTaskFilter('pending')" class="py-1.5 rounded-[7px] text-[12px] font-semibold transition">Pending</button>
           <button id="task-filter-completed" onclick="setTaskFilter('completed')" class="py-1.5 rounded-[7px] text-[12px] font-semibold transition">Completed</button>
         </div>
 
@@ -452,6 +522,23 @@
               Add
             </button>
           </div>
+          <!-- Frequency & Custom Target Row -->
+          <div class="flex items-center gap-2">
+            <select id="quick-habit-frequency" onchange="toggleQuickHabitCustomCount()" aria-label="Habit frequency" class="flex-1 bg-[#F2F2F7] rounded-xl px-2.5 py-2 text-[12px] font-semibold text-slate-700 focus:outline-none">
+              <option value="daily">Frequency: Once per day</option>
+              <option value="weekly">Frequency: Once per week</option>
+              <option value="custom_week">Frequency: Custom times / week</option>
+              <option value="every_block">Frequency: Every block</option>
+              <option value="monthly">Frequency: Once per month</option>
+            </select>
+            <select id="quick-habit-target" aria-label="Times per week" class="hidden bg-[#F2F2F7] rounded-xl px-2.5 py-2 text-[12px] font-semibold text-[#007AFF] focus:outline-none shrink-0">
+              <option value="2">2x / wk</option>
+              <option value="3" selected>3x / wk</option>
+              <option value="4">4x / wk</option>
+              <option value="5">5x / wk</option>
+              <option value="6">6x / wk</option>
+            </select>
+          </div>
           <!-- Required Category Selector Pills -->
           <div id="quick-habit-cat-pills" class="flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-0.5"></div>
         </form>
@@ -463,106 +550,140 @@
 
     <!-- ==================== TAB 3: INSIGHTS VIEW ==================== -->
     <section id="tab-view-insights" class="hidden flex-1 overflow-y-auto ios-scroll no-scrollbar px-4 py-3.5 space-y-4 pb-8">
-      <div id="insights-range-label" class="text-[12px] font-semibold uppercase tracking-wide text-slate-500 px-1"></div>
 
-      <!-- Hero Card: Intentionality Score -->
-      <div class="bg-white rounded-2xl p-4 shadow-sm border border-black/[0.05] flex items-center justify-between gap-4">
-        <div>
-          <span class="text-[12px] font-semibold uppercase tracking-wider text-slate-400">Intentionality Score</span>
-          <div id="hero-score" class="text-[38px] font-bold tracking-tight text-black leading-none mt-1.5">—</div>
-          <p id="hero-sub" class="text-[13px] text-slate-500 mt-1.5">Non-unproductive actual time</p>
+      <!-- CARD 1: Plan Follow-Through % + Intentionality % -->
+      <div class="bg-white rounded-2xl p-4 shadow-sm border border-black/[0.05] space-y-3.5">
+        <div class="flex items-start justify-between gap-2">
+          <div>
+            <h2 class="text-[16px] font-bold text-black">Plan &amp; Intentionality</h2>
+            <p class="text-[12px] text-slate-500">Did you follow your plan and stay intentional?</p>
+          </div>
+          <span id="hero-coverage-pill" class="text-[10px] font-semibold px-2.5 py-1 rounded-full bg-[#F2F2F7] text-slate-600 shrink-0"></span>
         </div>
-        <div class="text-right space-y-1.5">
-          <div class="px-3 py-1.5 rounded-xl bg-[#F2F2F7]">
-            <div class="text-[10px] font-semibold uppercase text-slate-400">Actual</div>
-            <div id="hero-actual-hrs" class="text-[16px] font-bold text-black">0.0h</div>
+
+        <div class="grid grid-cols-2 gap-2.5">
+          <div class="p-3 rounded-2xl bg-[#F2F2F7] space-y-1">
+            <span class="text-[10px] font-semibold uppercase tracking-wider text-slate-500">Plan Follow-Through</span>
+            <div id="hero-follow-through" class="text-[32px] font-bold tracking-tight text-black leading-none pt-0.5">—</div>
+            <p id="hero-follow-sub" class="text-[11px] text-slate-500 truncate">Closeness to planned mix</p>
           </div>
-          <div class="px-3 py-1.5 rounded-xl bg-[#F2F2F7]">
-            <div class="text-[10px] font-semibold uppercase text-slate-400">Planned</div>
-            <div id="hero-planned-hrs" class="text-[14px] font-semibold text-slate-600">0.0h</div>
+
+          <div class="p-3 rounded-2xl bg-[#F2F2F7] space-y-1">
+            <span class="text-[10px] font-semibold uppercase tracking-wider text-slate-500">Intentionality</span>
+            <div id="hero-score" class="text-[32px] font-bold tracking-tight text-black leading-none pt-0.5">—</div>
+            <p id="hero-sub" class="text-[11px] text-slate-500 truncate">Non-unproductive time</p>
           </div>
+        </div>
+
+        <div id="hero-coverage-bar" class="flex items-center justify-between text-[11px] text-slate-500 px-0.5">
+          <span>Actual: <strong id="hero-actual-hrs" class="text-black">0.0h</strong> &middot; Planned: <strong id="hero-planned-hrs" class="text-slate-700">0.0h</strong></span>
+          <span id="hero-coverage-note" class="font-medium text-slate-500"></span>
+        </div>
+
+        <!-- Compact Plan Alignment Breakdown -->
+        <div class="pt-2.5 border-t border-black/[0.06] space-y-2">
+          <div class="flex items-center justify-between text-[10px] font-semibold uppercase tracking-wider text-slate-400">
+            <span>Plan Alignment by Category</span>
+            <span>Actual / Plan</span>
+          </div>
+          <div id="plan-alignment-rows" class="space-y-1.5"></div>
         </div>
       </div>
 
-      <!-- Comparative Historical Analysis Card (30 Days / 3 Months / 1 Year) -->
-      <div id="comparative-analysis-card" class="bg-white rounded-2xl p-4 shadow-sm border border-black/[0.05] space-y-4">
+      <!-- CARD 2: Habits & Tasks Execution Card -->
+      <div class="bg-white rounded-2xl p-4 shadow-sm border border-black/[0.05] space-y-3.5">
+        <div>
+          <h2 class="text-[16px] font-bold text-black">Habits &amp; Tasks Execution</h2>
+          <p class="text-[12px] text-slate-500">Did you follow through on what mattered?</p>
+        </div>
+
+        <div class="grid grid-cols-2 gap-2.5">
+          <div class="p-3 rounded-2xl bg-[#F2F2F7] space-y-1">
+            <div class="flex items-center justify-between gap-1">
+              <span class="text-[10px] font-semibold uppercase tracking-wider text-slate-500">Habits</span>
+              <span id="exec-habits-pct" class="text-[11px] font-bold text-[#007AFF]">—</span>
+            </div>
+            <div id="exec-habits-ratio" class="text-[22px] font-bold text-black leading-tight">0/0</div>
+            <div id="exec-habits-sub" class="text-[11px] text-slate-500 truncate">Category check-ins</div>
+          </div>
+
+          <div class="p-3 rounded-2xl bg-[#F2F2F7] space-y-1">
+            <div class="flex items-center justify-between gap-1">
+              <span class="text-[10px] font-semibold uppercase tracking-wider text-slate-500">Linked Tasks</span>
+              <span id="exec-tasks-pct" class="text-[11px] font-bold text-[#007AFF]">—</span>
+            </div>
+            <div id="exec-tasks-ratio" class="text-[22px] font-bold text-black leading-tight">0/0</div>
+            <div id="exec-tasks-sub" class="text-[11px] text-slate-500 truncate">Assigned to blocks</div>
+          </div>
+        </div>
+
+        <!-- Per-Habit Consistency Breakdown -->
+        <div class="pt-2.5 border-t border-black/[0.06] space-y-2">
+          <div class="text-[10px] font-semibold uppercase tracking-wider text-slate-400">Habit Consistency</div>
+          <div id="exec-habits-list" class="space-y-2.5"></div>
+        </div>
+
+        <!-- Remaining Linked Tasks (if any) -->
+        <div id="exec-tasks-open-wrap" class="hidden pt-2.5 border-t border-black/[0.06] space-y-1.5">
+          <div class="text-[10px] font-semibold uppercase tracking-wider text-slate-400">Open Linked Tasks</div>
+          <div id="exec-tasks-open-list" class="space-y-1.5"></div>
+        </div>
+      </div>
+
+      <!-- CARD 3: Stacked Category Trend Chart (Pace-Adjusted Comparative) -->
+      <div id="comparative-analysis-card" class="bg-white rounded-2xl p-4 shadow-sm border border-black/[0.05] space-y-3.5">
         <div class="flex items-start justify-between gap-2">
           <div>
-            <h2 id="comp-title" class="text-[16px] font-bold text-black">Comparative Analysis</h2>
-            <p id="comp-subtitle" class="text-[12px] text-slate-500">Comparing against your recent history</p>
+            <h2 id="comp-title" class="text-[16px] font-bold text-black">Balance Trend</h2>
+            <p id="comp-subtitle" class="text-[12px] text-slate-500">Pace-adjusted daily avg vs. history</p>
           </div>
           <span id="comp-sample-badge" class="text-[10px] font-semibold px-2.5 py-1 rounded-full bg-[#007AFF]/10 text-[#007AFF] shrink-0"></span>
         </div>
 
-        <!-- 4 Key Comparative KPI Tiles -->
-        <div id="comp-kpis" class="grid grid-cols-2 gap-2"></div>
+        <!-- Stacked Category Legend -->
+        <div id="comp-stack-legend" class="flex flex-wrap items-center gap-x-3 gap-y-1 text-[10px] font-semibold text-slate-500"></div>
 
-        <!-- Historical Trend Bar Chart -->
+        <!-- Stacked Category Bar Trend Chart -->
         <div class="space-y-1.5">
           <div class="flex items-center justify-between text-[11px] font-semibold text-slate-400">
-            <span id="comp-chart-title">Trend</span>
-            <span class="flex items-center gap-2 text-[10px]">
-              <span class="flex items-center gap-1"><span class="w-2 h-2 rounded-sm bg-[#007AFF]"></span>Selected</span>
-              <span class="flex items-center gap-1"><span class="w-2 h-2 rounded-sm bg-slate-300"></span>History</span>
-            </span>
+            <span id="comp-chart-title">Stacked Category Trend</span>
+            <span id="comp-baseline-label" class="text-[10px] text-[#007AFF]"></span>
           </div>
           <div id="comp-trend-chart" class="bg-[#F9F9FB] rounded-xl p-2.5 border border-black/[0.04]"></div>
         </div>
 
-        <!-- Category vs. Baseline Average Breakdown -->
-        <div class="space-y-2 pt-1 border-t border-black/[0.06]">
-          <div class="text-[11px] font-semibold uppercase tracking-wider text-slate-400">Category vs. Baseline Average</div>
+        <!-- Category vs. Baseline Daily Average Breakdown -->
+        <div class="space-y-2 pt-2 border-t border-black/[0.06]">
+          <div class="flex items-center justify-between text-[10px] font-semibold uppercase tracking-wider text-slate-400">
+            <span>Category vs. Prior Baseline</span>
+            <span id="comp-unit-label">hrs/day</span>
+          </div>
           <div id="comp-cat-deltas" class="space-y-2"></div>
         </div>
       </div>
 
-      <!-- Category Breakdown (SVG Donut + Legend) -->
-      <div class="bg-white rounded-2xl p-4 shadow-sm border border-black/[0.05] space-y-4">
-        <div>
-          <h2 class="text-[16px] font-bold text-black">Category Breakdown</h2>
-          <p class="text-[12px] text-slate-500">Where your actual logged hours went</p>
-        </div>
-
-        <div class="flex flex-col sm:flex-row items-center gap-5">
-          <div class="relative w-[156px] h-[156px] shrink-0">
-            <svg id="svg-donut" viewBox="0 0 160 160" class="w-full h-full -rotate-90"></svg>
-            <div class="absolute inset-0 flex flex-col items-center justify-center pointer-events-none">
-              <span id="donut-total-label" class="text-[22px] font-bold text-black leading-tight">0.0h</span>
-              <span class="text-[11px] font-medium text-slate-400">Tracked</span>
-            </div>
-          </div>
-
-          <div id="donut-legend" class="w-full flex-1 space-y-2.5"></div>
-        </div>
-      </div>
-
-      <!-- Planned vs. Actual Delta -->
+      <!-- CARD 4: 24-Hour Leak Map + Top Drift Triggers -->
       <div class="bg-white rounded-2xl p-4 shadow-sm border border-black/[0.05] space-y-3.5">
-        <div class="flex items-center justify-between">
-          <div>
-            <h2 class="text-[16px] font-bold text-black">Planned vs. Actual Delta</h2>
-            <p class="text-[12px] text-slate-500">Bridge the gap between plan &amp; reality</p>
-          </div>
-          <div class="flex items-center gap-2 text-[10px] font-semibold text-slate-400">
-            <span class="flex items-center gap-1"><span class="w-2 h-2 rounded-full bg-slate-300"></span>Plan</span>
-            <span class="flex items-center gap-1"><span class="w-2 h-2 rounded-full bg-[#007AFF]"></span>Actual</span>
-          </div>
-        </div>
-        <div id="delta-bars-container" class="space-y-3.5 pt-1"></div>
-      </div>
-
-      <!-- Unproductive Leak Map -->
-      <div class="bg-white rounded-2xl p-4 shadow-sm border border-black/[0.05] space-y-3">
         <div class="flex items-start justify-between gap-2">
           <div>
-            <h2 class="text-[16px] font-bold text-black">Unproductive Leak Map</h2>
-            <p class="text-[12px] text-slate-500">Hourly drift from 6 AM to 11 PM</p>
+            <h2 class="text-[16px] font-bold text-black">24-Hour Leak Map</h2>
+            <p class="text-[12px] text-slate-500">Full-day unproductive drift (12 AM – 11 PM)</p>
           </div>
           <span id="leak-peak-pill" class="text-[11px] font-semibold px-2.5 py-1 rounded-full bg-[#FF3B30]/10 text-[#FF3B30] shrink-0">
-            No drift
+            Zero drift
           </span>
         </div>
-        <div id="leak-heatmap-strip" class="grid grid-cols-6 gap-1.5 pt-1"></div>
+
+        <div id="leak-heatmap-strip" class="grid grid-cols-6 gap-1.5"></div>
+
+        <!-- Top Drift Triggers (Grouped by Block Title + Notes) -->
+        <div class="pt-2.5 border-t border-black/[0.06] space-y-2">
+          <div class="flex items-center justify-between text-[10px] font-semibold uppercase tracking-wider text-slate-400">
+            <span>Top Drift Triggers</span>
+            <span id="leak-total-label">0.0h total</span>
+          </div>
+          <div id="leak-triggers-list" class="space-y-2"></div>
+        </div>
       </div>
     </section>
   </main>
@@ -630,7 +751,7 @@
           </div>
         </div>
 
-        <!-- 5 Category Pills -->
+        <!-- 6 Category Pills -->
         <div class="bg-white rounded-2xl p-3.5 space-y-2.5 border border-black/[0.04]">
           <div class="text-[12px] font-semibold uppercase tracking-wider text-slate-400">Category</div>
           <div id="sheet-category-pills" class="flex flex-wrap gap-2"></div>
@@ -653,16 +774,47 @@
             </label>
           </div>
 
-          <div id="sheet-time-pickers-row" class="grid grid-cols-2 gap-3 pt-1">
-            <div>
-              <label for="sheet-start-time" class="block text-[12px] font-semibold text-slate-400 mb-1">Starts</label>
-              <select id="sheet-start-time" onchange="handleSheetStartTimeChange()" class="w-full bg-[#F2F2F7] rounded-xl px-3 py-2.5 text-[15px] font-semibold text-black focus:outline-none"></select>
+          <div id="sheet-time-pickers-row" class="space-y-2.5 pt-1">
+            <input id="sheet-start-time" type="hidden" value="09:00" />
+            <input id="sheet-end-time" type="hidden" value="10:00" />
+
+            <!-- Starts Row (Apple Calendar Style) -->
+            <div class="flex items-center justify-between gap-2">
+              <span class="text-[14px] font-semibold text-black shrink-0">Starts</span>
+              <div class="flex items-center gap-1.5">
+                <div class="flex items-center bg-[#F2F2F7] rounded-[10px] px-1.5 h-[34px]">
+                  <select id="sheet-start-hr" aria-label="Start hour" onchange="handleSheetTimePartChange('start')" class="bg-transparent text-[15px] font-semibold text-black text-center px-1 focus:outline-none cursor-pointer"></select>
+                  <span class="text-[14px] font-bold text-slate-400 select-none">:</span>
+                  <select id="sheet-start-min" aria-label="Start minute" onchange="handleSheetTimePartChange('start')" class="bg-transparent text-[15px] font-semibold text-black text-center px-1 focus:outline-none cursor-pointer"></select>
+                </div>
+                <div id="sheet-start-ampm" class="ampm-slider" data-period="AM" role="group" aria-label="Start AM or PM">
+                  <div class="ampm-thumb"></div>
+                  <button type="button" class="ampm-btn" data-val="AM" onclick="setSheetPeriod('start', 'AM')">AM</button>
+                  <button type="button" class="ampm-btn" data-val="PM" onclick="setSheetPeriod('start', 'PM')">PM</button>
+                </div>
+              </div>
             </div>
-            <div>
-              <label for="sheet-end-time" class="block text-[12px] font-semibold text-slate-400 mb-1">Ends</label>
-              <select id="sheet-end-time" onchange="handleSheetEndTimeChange()" class="w-full bg-[#F2F2F7] rounded-xl px-3 py-2.5 text-[15px] font-semibold text-black focus:outline-none"></select>
+
+            <div class="h-[1px] bg-black/[0.06]"></div>
+
+            <!-- Ends Row (Apple Calendar Style) -->
+            <div class="flex items-center justify-between gap-2">
+              <span class="text-[14px] font-semibold text-black shrink-0">Ends</span>
+              <div class="flex items-center gap-1.5">
+                <div class="flex items-center bg-[#F2F2F7] rounded-[10px] px-1.5 h-[34px]">
+                  <select id="sheet-end-hr" aria-label="End hour" onchange="handleSheetTimePartChange('end')" class="bg-transparent text-[15px] font-semibold text-black text-center px-1 focus:outline-none cursor-pointer"></select>
+                  <span class="text-[14px] font-bold text-slate-400 select-none">:</span>
+                  <select id="sheet-end-min" aria-label="End minute" onchange="handleSheetTimePartChange('end')" class="bg-transparent text-[15px] font-semibold text-black text-center px-1 focus:outline-none cursor-pointer"></select>
+                </div>
+                <div id="sheet-end-ampm" class="ampm-slider" data-period="AM" role="group" aria-label="End AM or PM">
+                  <div class="ampm-thumb"></div>
+                  <button type="button" class="ampm-btn" data-val="AM" onclick="setSheetPeriod('end', 'AM')">AM</button>
+                  <button type="button" class="ampm-btn" data-val="PM" onclick="setSheetPeriod('end', 'PM')">PM</button>
+                </div>
+              </div>
             </div>
-            <p id="sheet-time-error" class="hidden col-span-2 text-[12px] font-medium text-[#FF3B30]">End time must be after start time.</p>
+
+            <p id="sheet-time-error" class="hidden text-[12px] font-medium text-[#FF3B30]">End time must be after start time.</p>
           </div>
         </div>
 
@@ -711,7 +863,7 @@
           </div>
           <div id="sheet-linked-tasks" class="space-y-2"></div>
           <div class="pt-2 border-t border-black/[0.06] space-y-2">
-            <div class="text-[11px] font-semibold text-slate-400">Tap an unscheduled task to attach:</div>
+            <div class="text-[11px] font-semibold text-slate-400">Tap a pending task to attach:</div>
             <div id="sheet-unscheduled-picker" class="flex flex-wrap gap-1.5"></div>
           </div>
         </div>
@@ -878,16 +1030,7 @@
         <div class="bg-white rounded-2xl p-4 space-y-3 border border-black/[0.06] shadow-sm shrink-0">
           <div class="flex items-center justify-between">
             <div class="text-[12px] font-semibold uppercase tracking-wider text-slate-400">App Updates</div>
-            <span id="app-version-badge" class="text-[11px] font-semibold px-2.5 py-0.5 rounded-full bg-[#007AFF]/10 text-[#007AFF]">IntentFlow v2.8</span>
-          </div>
-          <div id="cloud-sync-body" class="space-y-3"></div>
-        </div>
-
-        <!-- App Updates Card -->
-        <div class="bg-white rounded-2xl p-4 space-y-3 border border-black/[0.06] shadow-sm shrink-0">
-          <div class="flex items-center justify-between">
-            <div class="text-[12px] font-semibold uppercase tracking-wider text-slate-400">App Updates</div>
-            <span id="app-version-badge" class="text-[11px] font-semibold px-2.5 py-0.5 rounded-full bg-[#007AFF]/10 text-[#007AFF]">IntentFlow v2.7</span>
+            <span id="app-version-badge" class="text-[11px] font-semibold px-2.5 py-0.5 rounded-full bg-[#007AFF]/10 text-[#007AFF]">IntentFlow v3.1</span>
           </div>
 
           <p id="update-status-text" class="text-[12px] text-slate-500 leading-relaxed">
@@ -914,7 +1057,7 @@
             <span class="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-[#F2F2F7] text-slate-500 shrink-0">Tap to explore</span>
           </div>
 
-          <!-- Interactive 5-Category Selector Pills -->
+          <!-- Interactive 6-Category Selector Pills -->
           <div id="category-guide-pills" class="flex flex-wrap gap-1.5"></div>
 
           <!-- Dynamic Category Explanation Panel -->
@@ -986,7 +1129,7 @@
     const SUPABASE_ANON_KEY = 'sb_publishable_K7FmWRaMVrXeTtVqK3Gx_A_BOYtUigH';
     const CREDS_STORAGE_KEY = 'intentflow_supabase_creds_v1';
     const STORAGE_KEY = 'intentflow_ios_pwa_v1';
-    const APP_VERSION = '2.8';
+    const APP_VERSION = '3.1';
 
     /*************************************************************************
      * 1. CONSTANTS, CATEGORIES & PRIORITY META
@@ -1040,6 +1183,14 @@
         softBg: 'rgba(20, 184, 166, 0.12)',
         text: '#0F766E'
       },
+      general: {
+        id: 'general',
+        name: 'General',
+        short: 'General',
+        color: '#64748B',
+        softBg: 'rgba(100, 116, 139, 0.12)',
+        text: '#334155'
+      },
       unintentional: {
         id: 'unintentional',
         name: 'Unproductive',
@@ -1071,6 +1222,11 @@
         role: 'Planning & Communion',
         tagline: 'Alignment with God & core values',
         description: 'Reflection refers to a dedicated time block for planning, rather than execution. This period is also a time in which should be used for deep intentional communion with God as well as reflection on whether your current trajectory is aligned with your values.'
+      },
+      general: {
+        role: 'Everyday Logistics',
+        tagline: 'Neutral routines, transit & miscellaneous events',
+        description: 'General refers to neutral everyday events and logistics—such as commuting, errands, meals, or miscellaneous appointments—that do not strictly fall under Productivity, Reflection, Relationships, Downtime, or Unproductive.'
       },
       unintentional: {
         role: 'Use Sparingly',
@@ -1166,6 +1322,19 @@
       if (h === 12) return '12p';
       if (h > 12) return `${h - 12}p`;
       return `${h}a`;
+    }
+
+    function formatTime12h(timeStr) {
+      if (!timeStr || !timeStr.includes(':')) return '';
+      const [rawH, m] = timeStr.split(':').map(Number);
+      if (rawH === 24 && m === 0) return '12:00 AM';
+      const period = rawH >= 12 ? 'PM' : 'AM';
+      const h12 = rawH % 12 === 0 ? 12 : rawH % 12;
+      return `${h12}:${String(m).padStart(2, '0')} ${period}`;
+    }
+
+    function formatTimeRange12h(startStr, endStr) {
+      return `${formatTime12h(startStr)} – ${formatTime12h(endStr)}`;
     }
 
     function getBlockDurationHours(b) {
@@ -1282,8 +1451,45 @@
     }
 
     /**
-     * Category-based recurring habit helpers
+     * Recurring block to-do carry-over & completed-instance pruning
+     * - Pending linked to-dos carry over to every instance of a recurring block.
+     * - Completed linked to-dos remain visible on/before their completedDate,
+     *   and are automatically hidden on subsequent instances to avoid clutter.
      */
+    function isTaskVisibleOnBlockInstance(task, block, instanceDate) {
+      const blockId = block.masterId || block.id;
+      if (!isTaskLinkedToBlock(task, blockId)) return false;
+      const isRec = block.recurrence && block.recurrence !== 'none';
+      if (!isRec) return true;
+      if (!task.isCompleted) return true;
+      const doneDate = task.completedDate || (task.createdAt ? task.createdAt.slice(0, 10) : block.date);
+      if (!instanceDate || !doneDate) return false;
+      return instanceDate <= doneDate;
+    }
+
+    /**
+     * Category-based recurring habit helpers with Frequency & Auto-Check
+     */
+    const HABIT_FREQUENCIES = {
+      every_block: { id: 'every_block', label: 'Every block' },
+      daily:       { id: 'daily',       label: 'Once per day' },
+      weekly:      { id: 'weekly',      label: 'Once per week' },
+      custom_week: { id: 'custom_week', label: 'Times per week' },
+      monthly:     { id: 'monthly',     label: 'Once per month' }
+    };
+
+    function formatHabitFrequencyBadge(habit) {
+      const freq = habit.frequency || 'every_block';
+      if (freq === 'daily') return '1x / day';
+      if (freq === 'weekly') return '1x / week';
+      if (freq === 'monthly') return '1x / month';
+      if (freq === 'custom_week') {
+        const t = Math.max(1, parseInt(habit.targetCount, 10) || 3);
+        return `${t}x / week`;
+      }
+      return 'Every block';
+    }
+
     function getHabitsForCategory(categoryId) {
       return (state.habits || []).filter(h => h.category === categoryId);
     }
@@ -1292,18 +1498,135 @@
       return `${blockId}__${instanceDate}`;
     }
 
+    function getHabitCompletedDatesInRange(habit, isoDates) {
+      const dateSet = new Set();
+      if (!habit || !habit.completions || typeof habit.completions !== 'object') return dateSet;
+      const allowed = new Set(isoDates);
+      for (const [k, v] of Object.entries(habit.completions)) {
+        if (!v) continue;
+        const parts = k.split('__');
+        const dt = parts[1];
+        if (dt && allowed.has(dt)) dateSet.add(dt);
+      }
+      return dateSet;
+    }
+
+    function getHabitStatusForBlock(habit, blockId, instanceDate) {
+      if (!habit || !instanceDate) {
+        return { done: false, directDone: false, autoSatisfied: false, badgeText: '' };
+      }
+      const key = blockId ? getHabitCompletionKey(blockId, instanceDate) : '';
+      const directDone = Boolean(blockId && habit.completions && habit.completions[key]);
+      const freq = habit.frequency || 'every_block';
+
+      if (freq === 'every_block') {
+        return { done: directDone, directDone, autoSatisfied: false, badgeText: 'Every block' };
+      }
+
+      if (freq === 'daily') {
+        const doneToday = getHabitCompletedDatesInRange(habit, [instanceDate]).size > 0;
+        const done = directDone || doneToday;
+        return {
+          done,
+          directDone,
+          autoSatisfied: !directDone && doneToday,
+          badgeText: done ? 'Done today' : '1x / day'
+        };
+      }
+
+      if (freq === 'weekly') {
+        const wkDates = getWeekDates(instanceDate);
+        const doneThisWeek = getHabitCompletedDatesInRange(habit, wkDates).size > 0;
+        const done = directDone || doneThisWeek;
+        return {
+          done,
+          directDone,
+          autoSatisfied: !directDone && doneThisWeek,
+          badgeText: done ? 'Done this wk' : '1x / week'
+        };
+      }
+
+      if (freq === 'custom_week') {
+        const target = Math.max(1, parseInt(habit.targetCount, 10) || 3);
+        const wkDates = getWeekDates(instanceDate);
+        const completedDates = getHabitCompletedDatesInRange(habit, wkDates);
+        const count = completedDates.size;
+        const doneToday = completedDates.has(instanceDate);
+        const weekSatisfied = count >= target;
+        const done = directDone || doneToday || weekSatisfied;
+        return {
+          done,
+          directDone,
+          autoSatisfied: !directDone && (doneToday || weekSatisfied),
+          badgeText: `${Math.min(count, target)}/${target} wk`
+        };
+      }
+
+      if (freq === 'monthly') {
+        const mDates = getMonthDates(instanceDate);
+        const doneThisMonth = getHabitCompletedDatesInRange(habit, mDates).size > 0;
+        const done = directDone || doneThisMonth;
+        return {
+          done,
+          directDone,
+          autoSatisfied: !directDone && doneThisMonth,
+          badgeText: done ? 'Done this mo' : '1x / month'
+        };
+      }
+
+      return { done: directDone, directDone, autoSatisfied: false, badgeText: 'Habit' };
+    }
+
     function isHabitDoneForBlock(habit, blockId, instanceDate) {
-      if (!habit || !habit.completions || !blockId || !instanceDate) return false;
-      return Boolean(habit.completions[getHabitCompletionKey(blockId, instanceDate)]);
+      return getHabitStatusForBlock(habit, blockId, instanceDate).done;
     }
 
     function toggleHabitForBlock(habitId, blockId, instanceDate) {
       const h = state.habits.find(x => x.id === habitId);
       if (!h || !blockId || !instanceDate) return;
       if (!h.completions || typeof h.completions !== 'object') h.completions = {};
+
       const key = getHabitCompletionKey(blockId, instanceDate);
-      if (h.completions[key]) delete h.completions[key];
-      else h.completions[key] = true;
+      const status = getHabitStatusForBlock(h, blockId, instanceDate);
+      const freq = h.frequency || 'every_block';
+
+      if (status.done) {
+        if (status.directDone) {
+          delete h.completions[key];
+        } else if (freq === 'daily') {
+          Object.keys(h.completions).forEach(k => {
+            if (k.endsWith(`__${instanceDate}`)) delete h.completions[k];
+          });
+        } else if (freq === 'weekly') {
+          const wkSet = new Set(getWeekDates(instanceDate));
+          Object.keys(h.completions).forEach(k => {
+            const dt = k.split('__')[1];
+            if (dt && wkSet.has(dt)) delete h.completions[k];
+          });
+        } else if (freq === 'monthly') {
+          const mSet = new Set(getMonthDates(instanceDate));
+          Object.keys(h.completions).forEach(k => {
+            const dt = k.split('__')[1];
+            if (dt && mSet.has(dt)) delete h.completions[k];
+          });
+        } else if (freq === 'custom_week') {
+          const wkDates = getWeekDates(instanceDate);
+          const completedDates = getHabitCompletedDatesInRange(h, wkDates);
+          if (completedDates.has(instanceDate)) {
+            Object.keys(h.completions).forEach(k => {
+              if (k.endsWith(`__${instanceDate}`)) delete h.completions[k];
+            });
+          } else if (completedDates.size > 0) {
+            const lastDate = [...completedDates].sort().pop();
+            Object.keys(h.completions).forEach(k => {
+              if (k.endsWith(`__${lastDate}`)) delete h.completions[k];
+            });
+          }
+        }
+      } else {
+        h.completions[key] = true;
+      }
+
       saveState();
       renderSheetTasks();
       renderAll();
@@ -1382,7 +1705,7 @@
       weekBlockType: 'planned',     // 'planned' | 'actual'
       calendarSearch: '',
       tasksSubView: 'todos',        // 'todos' | 'habits'
-      taskFilter: 'unscheduled',    // 'unscheduled' | 'scheduled' | 'completed'
+      taskFilter: 'pending',        // 'pending' | 'completed'
       taskSearch: '',
       taskSort: 'priority',         // 'priority' | 'dueDate' | 'newest'
       quickTaskCat: '',
@@ -1470,6 +1793,7 @@
           title: t.title || 'Untitled Task',
           defaultCategory: t.defaultCategory && CATEGORIES[t.defaultCategory] ? t.defaultCategory : null,
           isCompleted: Boolean(t.isCompleted),
+          completedDate: t.isCompleted ? (t.completedDate || (t.createdAt ? t.createdAt.slice(0, 10) : getTodayISO())) : '',
           assignedBlockIds: rawIds,
           assignedBlockId: rawIds[0] || null,
           priority: PRIORITIES[t.priority] ? t.priority : 'none',
@@ -1488,6 +1812,8 @@
         id: h.id || generateId('hab'),
         title: h.title || 'Untitled Habit',
         category: CATEGORIES[h.category] ? h.category : 'lifeManagement',
+        frequency: HABIT_FREQUENCIES[h.frequency] ? h.frequency : 'every_block',
+        targetCount: Math.max(1, Math.min(7, parseInt(h.targetCount, 10) || (h.frequency === 'custom_week' ? 3 : 1))),
         completions: (h.completions && typeof h.completions === 'object') ? h.completions : {},
         createdAt: h.createdAt || new Date().toISOString()
       }));
@@ -1577,6 +1903,8 @@
           id: generateId('hab'),
           title: 'Read the Bible',
           category: 'reflection',
+          frequency: 'daily',
+          targetCount: 1,
           completions: {},
           createdAt: nowIso
         },
@@ -1584,6 +1912,8 @@
           id: generateId('hab'),
           title: 'Review top 3 priorities',
           category: 'lifeManagement',
+          frequency: 'daily',
+          targetCount: 1,
           completions: {},
           createdAt: nowIso
         }
@@ -2255,7 +2585,7 @@
         const top = (startM - START_HOUR * 60) * (HOUR_HEIGHT / 60);
         const height = Math.max(26, (endM - startM) * (HOUR_HEIGHT / 60) - 2);
 
-        const linked = state.tasks.filter(t => isTaskLinkedToBlock(t, b.masterId));
+        const linked = state.tasks.filter(t => isTaskVisibleOnBlockInstance(t, b, b.instanceDate));
         const catHabits = getHabitsForCategory(b.category);
         const totalChecklist = catHabits.length + linked.length;
         const doneHabits = catHabits.filter(h => isHabitDoneForBlock(h, b.masterId, b.instanceDate)).length;
@@ -2301,7 +2631,7 @@
                 </span>
               ` : ''}
             </div>
-            ${height >= 42 ? `<span class="text-[10px] font-medium text-slate-500 pointer-events-none pb-0.5">${b.startTime}–${b.endTime}</span>` : ''}
+            ${height >= 42 ? `<span class="text-[10px] font-medium text-slate-500 pointer-events-none pb-0.5">${formatTimeRange12h(b.startTime, b.endTime)}</span>` : ''}
 
             <div data-resize="bottom" style="touch-action:none;" class="absolute bottom-0 left-0 right-0 h-[8px] cursor-ns-resize z-10 flex items-end justify-center pb-[2px]">
               <span class="w-5 h-[2px] rounded-full bg-current opacity-25"></span>
@@ -2461,7 +2791,7 @@
                   <div class="text-[12px] text-slate-500 flex flex-wrap items-center gap-x-1.5 gap-y-0.5 mt-0.5">
                     <span>${dateLabel}</span>
                     <span>&bull;</span>
-                    <span>${b.allDay ? 'All Day' : `${b.startTime}–${b.endTime}`}</span>
+                    <span>${b.allDay ? 'All Day' : formatTimeRange12h(b.startTime, b.endTime)}</span>
                     ${recLabel ? `<span class="text-[#007AFF] font-semibold">&#8635; ${escapeHTML(recLabel)}</span>` : ''}
                     ${linked.length > 0 ? `<span class="text-slate-600 font-semibold">&#10003; ${linked.filter(t => t.isCompleted).length}/${linked.length}</span>` : ''}
                   </div>
@@ -2771,7 +3101,7 @@
                   <span class="truncate">${escapeHTML(b.title)}</span>
                 </div>
                 <div class="text-[12px] text-slate-500 flex items-center gap-1.5">
-                  <span>${b.allDay ? 'All Day' : `${b.startTime}–${b.endTime}`}</span>
+                  <span>${b.allDay ? 'All Day' : formatTimeRange12h(b.startTime, b.endTime)}</span>
                   <span>&bull;</span>
                   <span style="color:${cat.text}" class="font-medium">${cat.name}</span>
                 </div>
@@ -2918,7 +3248,7 @@
 
         const badge = document.createElement('div');
         badge.className = 'absolute -top-6 left-1/2 -translate-x-1/2 px-2 py-0.5 rounded-full bg-black/85 text-white text-[10px] font-bold whitespace-nowrap shadow-md pointer-events-none z-40';
-        badge.textContent = `${minutesToTime(dragState.curStartM)} – ${minutesToTime(dragState.curEndM)}`;
+        badge.textContent = formatTimeRange12h(minutesToTime(dragState.curStartM), minutesToTime(dragState.curEndM));
         dragState.el.style.overflow = 'visible';
         dragState.el.appendChild(badge);
         dragState.badgeEl = badge;
@@ -2993,7 +3323,7 @@
           const colTag = dragState.targetBlockType !== dragState.origBlockType
             ? ` · ${dragState.targetBlockType === 'actual' ? 'Actual' : 'Planned'}`
             : '';
-          dragState.badgeEl.textContent = `${minutesToTime(newStart)} – ${minutesToTime(newEnd)}${colTag}`;
+          dragState.badgeEl.textContent = `${formatTimeRange12h(minutesToTime(newStart), minutesToTime(newEnd))}${colTag}`;
         }
       };
 
@@ -3054,7 +3384,7 @@
             saveState();
             renderAll();
             const verb = ds.mode === 'move' ? 'Moved' : 'Resized';
-            showToast(`${verb} to ${newStartStr}–${newEndStr}`);
+            showToast(`${verb} to ${formatTimeRange12h(newStartStr, newEndStr)}`);
           }
         }
       };
@@ -3107,23 +3437,89 @@
       saveState();
       renderAll();
       const verb = upd.mode === 'move' ? 'Moved' : 'Resized';
-      showToast(`${verb} to ${upd.startTime}–${upd.endTime}`);
+      showToast(`${verb} to ${formatTimeRange12h(upd.startTime, upd.endTime)}`);
     }
 
     /*************************************************************************
      * 7. BLOCK BOTTOM SHEET & RECURRENCE ACTION SHEET
      *************************************************************************/
     function populateTimePickers() {
-      const s = document.getElementById('sheet-start-time');
-      const e = document.getElementById('sheet-end-time');
-      let sOpts = '', eOpts = '';
-      for (let m = START_HOUR * 60; m <= END_HOUR * 60; m += 15) {
-        const val = minutesToTime(m);
-        if (m < END_HOUR * 60) sOpts += `<option value="${val}">${val}</option>`;
-        if (m > START_HOUR * 60) eOpts += `<option value="${val}">${val}</option>`;
+      const hrOpts = Array.from({ length: 12 }, (_, i) => {
+        const h = i + 1;
+        return `<option value="${h}">${h}</option>`;
+      }).join('');
+      const minOpts = ['00', '15', '30', '45'].map(m => `<option value="${m}">${m}</option>`).join('');
+
+      ['start', 'end'].forEach(prefix => {
+        const hrEl = document.getElementById(`sheet-${prefix}-hr`);
+        const minEl = document.getElementById(`sheet-${prefix}-min`);
+        if (hrEl) hrEl.innerHTML = hrOpts;
+        if (minEl) minEl.innerHTML = minOpts;
+      });
+    }
+
+    function setSheetTimeControl(prefix, timeStr) {
+      const hiddenEl = document.getElementById(`sheet-${prefix}-time`);
+      const hrEl = document.getElementById(`sheet-${prefix}-hr`);
+      const minEl = document.getElementById(`sheet-${prefix}-min`);
+      const ampmEl = document.getElementById(`sheet-${prefix}-ampm`);
+
+      const safeTime = (timeStr && timeStr.includes(':')) ? timeStr : '09:00';
+      if (hiddenEl) hiddenEl.value = safeTime;
+
+      let [rawH, rawM] = safeTime.split(':').map(Number);
+      if (isNaN(rawH)) rawH = 9;
+      if (isNaN(rawM)) rawM = 0;
+
+      // Normalize 24:00 (midnight end-of-day) to 12:00 AM display
+      const displayH24 = rawH === 24 ? 0 : rawH;
+      const period = displayH24 >= 12 ? 'PM' : 'AM';
+      const hr12 = displayH24 % 12 === 0 ? 12 : displayH24 % 12;
+      const snappedMin = String((Math.round(rawM / 15) * 15) % 60).padStart(2, '0');
+
+      if (hrEl) hrEl.value = String(hr12);
+      if (minEl) minEl.value = snappedMin;
+      if (ampmEl) ampmEl.setAttribute('data-period', period);
+    }
+
+    function readSheetTimeFromControls(prefix) {
+      const hrEl = document.getElementById(`sheet-${prefix}-hr`);
+      const minEl = document.getElementById(`sheet-${prefix}-min`);
+      const ampmEl = document.getElementById(`sheet-${prefix}-ampm`);
+
+      const hr12 = parseInt(hrEl?.value, 10) || 12;
+      const minStr = minEl?.value || '00';
+      const period = ampmEl?.getAttribute('data-period') || 'AM';
+
+      let h24 = hr12 % 12;
+      if (period === 'PM') h24 += 12;
+
+      let timeStr = `${String(h24).padStart(2, '0')}:${minStr}`;
+
+      // If setting End time to 12:00 AM while Start is after midnight, interpret as 24:00 (end of day)
+      if (prefix === 'end' && timeStr === '00:00') {
+        const startMins = timeToMinutes(document.getElementById('sheet-start-time')?.value || '00:00');
+        if (startMins > 0) timeStr = '24:00';
       }
-      s.innerHTML = sOpts;
-      e.innerHTML = eOpts;
+      return timeStr;
+    }
+
+    function setSheetPeriod(prefix, period) {
+      const ampmEl = document.getElementById(`sheet-${prefix}-ampm`);
+      if (!ampmEl) return;
+      if (ampmEl.getAttribute('data-period') === period) return;
+      ampmEl.setAttribute('data-period', period);
+      handleSheetTimePartChange(prefix);
+    }
+
+    function handleSheetTimePartChange(prefix) {
+      const newTime = readSheetTimeFromControls(prefix);
+      document.getElementById(`sheet-${prefix}-time`).value = newTime;
+      if (prefix === 'start') {
+        handleSheetStartTimeChange();
+      } else {
+        handleSheetEndTimeChange();
+      }
     }
 
     function openSheetEl(id) {
@@ -3205,14 +3601,13 @@
 
     function handleSheetStartTimeChange() {
       const startEl = document.getElementById('sheet-start-time');
-      const endEl = document.getElementById('sheet-end-time');
       const newStart = timeToMinutes(startEl.value);
       const dur = sheetState.durationMins > 0 ? sheetState.durationMins : 60;
       let newEnd = Math.min(END_HOUR * 60, newStart + dur);
       if (newEnd <= newStart) {
         newEnd = Math.min(END_HOUR * 60, newStart + 15);
       }
-      endEl.value = minutesToTime(newEnd);
+      setSheetTimeControl('end', minutesToTime(newEnd));
       document.getElementById('sheet-time-error').classList.add('hidden');
     }
 
@@ -3260,21 +3655,24 @@
         const blockId = sheetState.editingId;
         const instDate = sheetState.instanceDate || state.selectedDate;
 
-        // 1. Category Habits prioritised FIRST
+        // 1. Category Habits prioritised FIRST (with frequency & auto-check status)
         const habitsHtml = catHabits.map(h => {
-          const isDone = blockId ? isHabitDoneForBlock(h, blockId, instDate) : false;
+          const st = blockId
+            ? getHabitStatusForBlock(h, blockId, instDate)
+            : { done: false, autoSatisfied: false, badgeText: formatHabitFrequencyBadge(h) };
+          const pillLabel = st.autoSatisfied ? `✓ ${st.badgeText}` : st.badgeText;
           return `
             <div class="flex items-center justify-between gap-2 p-2.5 rounded-xl border border-black/[0.04]" style="background:${cat.softBg};">
               <label class="flex items-center gap-2.5 flex-1 min-w-0">
                 <input
                   type="checkbox"
-                  ${isDone ? 'checked' : ''}
+                  ${st.done ? 'checked' : ''}
                   ${blockId ? `onchange="toggleHabitForBlock('${h.id}', '${blockId}', '${instDate}')"` : 'disabled'}
                   class="w-5 h-5 rounded-full accent-[#007AFF] ${blockId ? 'cursor-pointer' : 'opacity-50'}"
                 />
-                <span class="text-[13px] font-semibold truncate ${isDone ? 'line-through opacity-55' : ''}" style="color:${cat.text};">${escapeHTML(h.title)}</span>
+                <span class="text-[13px] font-semibold truncate ${st.done ? 'line-through opacity-55' : ''}" style="color:${cat.text};">${escapeHTML(h.title)}</span>
               </label>
-              <span class="text-[10px] font-bold uppercase px-2 py-0.5 rounded-full bg-white/80 shrink-0" style="color:${cat.text};">Habit</span>
+              <span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-white/80 shrink-0" style="color:${cat.text};">${escapeHTML(pillLabel)}</span>
             </div>
           `;
         }).join('');
@@ -3293,14 +3691,13 @@
         linkedEl.innerHTML = habitsHtml + tasksHtml;
       }
 
+      // Allow attaching ANY pending task not already attached to this block (supports multi-block linking)
       const available = state.tasks.filter(t =>
-        !t.isCompleted &&
-        !sheetState.pendingTaskIds.includes(t.id) &&
-        (getTaskBlockIds(t).length === 0 || isTaskLinkedToBlock(t, sheetState.editingId))
+        !t.isCompleted && !sheetState.pendingTaskIds.includes(t.id)
       );
       const pickerEl = document.getElementById('sheet-unscheduled-picker');
       if (available.length === 0) {
-        pickerEl.innerHTML = `<span class="text-[12px] text-slate-400">No unscheduled tasks available.</span>`;
+        pickerEl.innerHTML = `<span class="text-[12px] text-slate-400">No pending tasks available to attach.</span>`;
       } else {
         pickerEl.innerHTML = available.map(t => `
           <button type="button" onclick="attachTaskInSheet('${t.id}')" class="px-2.5 py-1.5 rounded-xl bg-[#F2F2F7] active:bg-[#007AFF]/15 text-[12px] font-medium text-slate-700 flex items-center gap-1 transition">
@@ -3315,6 +3712,7 @@
       const t = state.tasks.find(x => x.id === taskId);
       if (t) {
         t.isCompleted = !t.isCompleted;
+        t.completedDate = t.isCompleted ? (sheetState.instanceDate || state.selectedDate || getTodayISO()) : '';
         saveState();
         renderSheetTasks();
         renderAll();
@@ -3345,7 +3743,7 @@
         sheetState.category = existing.category;
         sheetState.allDay = Boolean(existing.allDay);
         sheetState.customDays = Array.isArray(existing.recurrenceDays) ? [...existing.recurrenceDays] : [];
-        sheetState.pendingTaskIds = state.tasks.filter(t => isTaskLinkedToBlock(t, existing.id)).map(t => t.id);
+        sheetState.pendingTaskIds = state.tasks.filter(t => isTaskVisibleOnBlockInstance(t, existing, sheetState.instanceDate)).map(t => t.id);
 
         const sTime = existing.startTime || '09:00';
         const eTime = existing.endTime || '10:00';
@@ -3355,8 +3753,8 @@
         document.getElementById('block-sheet-title').textContent = 'Edit Block';
         document.getElementById('sheet-block-title').value = existing.title;
         document.getElementById('sheet-block-date').value = sheetState.instanceDate;
-        document.getElementById('sheet-start-time').value = sTime;
-        document.getElementById('sheet-end-time').value = eTime;
+        setSheetTimeControl('start', sTime);
+        setSheetTimeControl('end', eTime);
         document.getElementById('sheet-recurrence').value = existing.recurrence || 'none';
         document.getElementById('sheet-recurrence-end').value = existing.recurrenceEnd || '';
         document.getElementById('sheet-notes').value = existing.notes || '';
@@ -3383,8 +3781,8 @@
         document.getElementById('block-sheet-title').textContent = 'New Block';
         document.getElementById('sheet-block-title').value = '';
         document.getElementById('sheet-block-date').value = sheetState.instanceDate;
-        document.getElementById('sheet-start-time').value = sTime;
-        document.getElementById('sheet-end-time').value = eTime;
+        setSheetTimeControl('start', sTime);
+        setSheetTimeControl('end', eTime);
         document.getElementById('sheet-recurrence').value = 'none';
         document.getElementById('sheet-recurrence-end').value = '';
         document.getElementById('sheet-notes').value = '';
@@ -3537,8 +3935,13 @@
         });
       }
 
+      const savedBlockObj = state.blocks.find(b => b.id === targetBlockId);
+      const saveInstDate = sheetState.instanceDate || chosenDate;
       state.tasks.forEach(t => {
-        if (isTaskLinkedToBlock(t, targetBlockId) && !sheetState.pendingTaskIds.includes(t.id)) {
+        const wasVisibleHere = savedBlockObj
+          ? isTaskVisibleOnBlockInstance(t, savedBlockObj, saveInstDate)
+          : isTaskLinkedToBlock(t, targetBlockId);
+        if (wasVisibleHere && !sheetState.pendingTaskIds.includes(t.id)) {
           unlinkTaskFromBlock(t, targetBlockId);
         }
         if (sheetState.pendingTaskIds.includes(t.id)) {
@@ -3680,17 +4083,30 @@
       renderTasksTab();
     }
 
+    function toggleQuickHabitCustomCount() {
+      const freqEl = document.getElementById('quick-habit-frequency');
+      const targetEl = document.getElementById('quick-habit-target');
+      if (!freqEl || !targetEl) return;
+      targetEl.classList.toggle('hidden', freqEl.value !== 'custom_week');
+    }
+
     function handleQuickAddHabit(e) {
       e.preventDefault();
       const input = document.getElementById('quick-habit-input');
+      const freqEl = document.getElementById('quick-habit-frequency');
+      const targetEl = document.getElementById('quick-habit-target');
       const title = input.value.trim();
       if (!title) return;
       const catId = CATEGORIES[state.quickHabitCat] ? state.quickHabitCat : 'lifeManagement';
+      const frequency = freqEl && HABIT_FREQUENCIES[freqEl.value] ? freqEl.value : 'daily';
+      const targetCount = frequency === 'custom_week' ? (parseInt(targetEl?.value, 10) || 3) : 1;
 
       state.habits.unshift({
         id: generateId('hab'),
         title,
         category: catId,
+        frequency,
+        targetCount,
         completions: {},
         createdAt: new Date().toISOString()
       });
@@ -3698,7 +4114,22 @@
       input.value = '';
       saveState();
       renderAll();
-      showToast(`Habit added to ${CATEGORIES[catId].name}`);
+      showToast(`Habit added (${formatHabitFrequencyBadge({ frequency, targetCount })})`);
+    }
+
+    function updateHabitFrequency(habitId, encodedVal) {
+      const h = state.habits.find(x => x.id === habitId);
+      if (!h) return;
+      if (encodedVal.startsWith('custom_week:')) {
+        h.frequency = 'custom_week';
+        h.targetCount = Math.max(1, Math.min(7, parseInt(encodedVal.split(':')[1], 10) || 3));
+      } else if (HABIT_FREQUENCIES[encodedVal]) {
+        h.frequency = encodedVal;
+        h.targetCount = 1;
+      }
+      saveState();
+      renderAll();
+      showToast(`Updated to ${formatHabitFrequencyBadge(h)}`);
     }
 
     function deleteHabit(habitId) {
@@ -3732,11 +4163,23 @@
         container.innerHTML = `
           <div class="bg-white rounded-2xl p-8 text-center space-y-1.5 border border-black/[0.04]">
             <div class="text-[14px] font-semibold text-slate-700">No category habits yet</div>
-            <p class="text-[12px] text-slate-400">Add a habit above (like "Read the Bible" under Reflection) and it will automatically appear inside every calendar block in that category.</p>
+            <p class="text-[12px] text-slate-400">Add a habit above (like "Read a book" once per week) and it will auto-sync across matching category blocks.</p>
           </div>
         `;
         return;
       }
+
+      const freqOptions = [
+        { val: 'daily', label: '1x / day' },
+        { val: 'weekly', label: '1x / week' },
+        { val: 'custom_week:2', label: '2x / week' },
+        { val: 'custom_week:3', label: '3x / week' },
+        { val: 'custom_week:4', label: '4x / week' },
+        { val: 'custom_week:5', label: '5x / week' },
+        { val: 'custom_week:6', label: '6x / week' },
+        { val: 'every_block', label: 'Every block' },
+        { val: 'monthly', label: '1x / month' }
+      ];
 
       container.innerHTML = CATEGORY_LIST.map(cat => {
         const items = getHabitsForCategory(cat.id);
@@ -3752,18 +4195,30 @@
                 ${items.length} habit${items.length > 1 ? 's' : ''}
               </span>
             </div>
-            <div class="space-y-1.5">
-              ${items.map(h => `
-                <div class="flex items-center justify-between gap-2 px-3 py-2.5 rounded-xl bg-[#F2F2F7]">
-                  <div class="flex items-center gap-2 min-w-0">
-                    <span class="text-[13px]" style="color:${cat.color};">&#8635;</span>
-                    <span class="text-[14px] font-medium text-black truncate">${escapeHTML(h.title)}</span>
+            <div class="space-y-2">
+              ${items.map(h => {
+                const curVal = h.frequency === 'custom_week' ? `custom_week:${h.targetCount || 3}` : (h.frequency || 'every_block');
+                return `
+                  <div class="flex items-center justify-between gap-2 px-3 py-2.5 rounded-xl bg-[#F2F2F7]">
+                    <div class="flex items-center gap-2 min-w-0 flex-1">
+                      <span class="text-[13px] shrink-0" style="color:${cat.color};">&#8635;</span>
+                      <span class="text-[13.5px] font-medium text-black truncate">${escapeHTML(h.title)}</span>
+                    </div>
+                    <div class="flex items-center gap-1.5 shrink-0">
+                      <select
+                        onchange="updateHabitFrequency('${h.id}', this.value)"
+                        aria-label="Change habit frequency"
+                        class="bg-white rounded-lg px-2 py-1 text-[11px] font-semibold text-slate-700 border border-black/[0.06] focus:outline-none"
+                      >
+                        ${freqOptions.map(o => `<option value="${o.val}" ${o.val === curVal ? 'selected' : ''}>${o.label}</option>`).join('')}
+                      </select>
+                      <button type="button" onclick="deleteHabit('${h.id}')" class="text-[12px] font-semibold text-[#FF3B30] active:opacity-60 px-1">Delete</button>
+                    </div>
                   </div>
-                  <button type="button" onclick="deleteHabit('${h.id}')" class="text-[12px] font-semibold text-[#FF3B30] active:opacity-60 shrink-0 px-1">Delete</button>
-                </div>
-              `).join('')}
+                `;
+              }).join('')}
             </div>
-            <div class="text-[11px] text-slate-400">Auto-nestled at top of all ${cat.name} blocks</div>
+            <div class="text-[11px] text-slate-400">Auto-checks across ${cat.name} blocks based on frequency</div>
           </div>
         `;
       }).join('');
@@ -3785,8 +4240,9 @@
       state.tasks.unshift({
         id: generateId('tsk'),
         title,
-        defaultCategory: state.quickTaskCat || null,
+        defaultCategory: state.quickTaskCat || 'general',
         isCompleted: false,
+        completedDate: '',
         assignedBlockIds: [],
         assignedBlockId: null,
         priority: prioEl.value || 'none',
@@ -3799,7 +4255,7 @@
       input.value = '';
       prioEl.value = 'none';
       dueEl.value = '';
-      state.taskFilter = 'unscheduled';
+      state.taskFilter = 'pending';
       saveState();
       renderAll();
       showToast('Task added');
@@ -3809,6 +4265,7 @@
       const t = state.tasks.find(x => x.id === taskId);
       if (t) {
         t.isCompleted = !t.isCompleted;
+        t.completedDate = t.isCompleted ? getTodayISO() : '';
         saveState();
         renderAll();
       }
@@ -3859,9 +4316,8 @@
       }).join('');
 
       document.getElementById('task-sheet-category-pills').innerHTML =
-        `<button type="button" onclick="taskSheetState.category=''; renderTaskSheetControls();" class="px-3 py-1.5 rounded-full text-[12px] font-semibold ${taskSheetState.category === '' ? 'bg-black text-white' : 'bg-[#F2F2F7] text-slate-600'}">General</button>` +
         CATEGORY_LIST.map(cat => {
-          const active = taskSheetState.category === cat.id;
+          const active = (taskSheetState.category || 'general') === cat.id;
           return `
             <button type="button" onclick="taskSheetState.category='${cat.id}'; renderTaskSheetControls();"
               style="${active ? `background:${cat.color}; color:#FFF;` : `background:${cat.softBg}; color:${cat.text};`}"
@@ -3897,7 +4353,7 @@
       const unlinkBtn = document.getElementById('task-sheet-unlink-btn');
       if (linkedBlocks.length > 0) {
         statusEl.textContent = linkedBlocks.map(b =>
-          `${b.title} (${b.blockType === 'actual' ? 'Actual' : 'Plan'} · ${b.allDay ? 'All Day' : `${b.startTime}–${b.endTime}`})`
+          `${b.title} (${b.blockType === 'actual' ? 'Actual' : 'Plan'} · ${b.allDay ? 'All Day' : formatTimeRange12h(b.startTime, b.endTime)})`
         ).join(' & ');
         unlinkBtn.classList.remove('hidden');
       } else {
@@ -3973,12 +4429,12 @@
       closeTaskSheet();
     }
 
-    function openAssignSheet(taskId) {
-      assignTaskId = taskId;
-      const task = state.tasks.find(t => t.id === taskId);
+    function renderAssignSheetList() {
+      const task = state.tasks.find(t => t.id === assignTaskId);
       if (!task) return;
 
-      document.getElementById('assign-task-name').textContent = `Linking: "${task.title}"`;
+      const linkedCount = getTaskBlockIds(task).length;
+      document.getElementById('assign-task-name').textContent = `Tap blocks to link/unlink (${linkedCount} linked): "${task.title}"`;
       const dayBlocks = getBlocksForDate(state.selectedDate).sort((a, b) => {
         if (a.allDay !== b.allDay) return a.allDay ? -1 : 1;
         return timeToMinutes(a.startTime) - timeToMinutes(b.startTime);
@@ -3997,27 +4453,37 @@
                 <span class="w-3 h-8 rounded-full shrink-0" style="background:${cat.color}"></span>
                 <div class="min-w-0">
                   <div class="text-[14px] font-semibold text-black truncate">${escapeHTML(b.title)}</div>
-                  <div class="text-[12px] text-slate-500">${b.blockType === 'planned' ? 'Planned' : 'Actual'} &bull; ${b.allDay ? 'All Day' : `${b.startTime}–${b.endTime}`}</div>
+                  <div class="text-[12px] text-slate-500">${b.blockType === 'planned' ? 'Planned' : 'Actual'} &bull; ${b.allDay ? 'All Day' : formatTimeRange12h(b.startTime, b.endTime)}</div>
                 </div>
               </div>
-              <span class="text-[12px] font-semibold ${isLinked ? 'text-[#007AFF]' : 'text-slate-400'} shrink-0">${isLinked ? 'Linked' : 'Select'}</span>
+              <span class="text-[12px] font-semibold ${isLinked ? 'text-[#007AFF]' : 'text-slate-400'} shrink-0">${isLinked ? '✓ Linked' : '+ Link'}</span>
             </button>
           `;
         }).join('');
       }
+    }
+
+    function openAssignSheet(taskId) {
+      assignTaskId = taskId;
+      renderAssignSheetList();
       openSheetEl('assign-sheet');
     }
 
     function assignTaskToBlock(blockId) {
       const task = state.tasks.find(t => t.id === assignTaskId);
       if (task) {
-        setTaskPrimaryBlock(task, blockId);
+        if (isTaskLinkedToBlock(task, blockId)) {
+          unlinkTaskFromBlock(task, blockId);
+          showToast('Unlinked from block');
+        } else {
+          linkTaskToBlock(task, blockId);
+          showToast('Linked to block');
+        }
         taskSheetState.assignedBlockIds = getTaskBlockIds(task);
         saveState();
+        renderAssignSheetList();
         renderAll();
-        showToast('Task linked to block');
       }
-      closeAssignSheet();
     }
 
     function closeAssignSheet() {
@@ -4071,24 +4537,28 @@
 
       renderHabitsPane();
 
+      const activeQuickCat = state.quickTaskCat || 'general';
       document.getElementById('quick-task-cat-pills').innerHTML =
-        `<button type="button" onclick="state.quickTaskCat=''; renderTasksTab();" class="px-2.5 py-1 rounded-full text-[11px] font-semibold shrink-0 ${state.quickTaskCat === '' ? 'bg-black text-white' : 'bg-[#F2F2F7] text-slate-600'}">General</button>` +
         CATEGORY_LIST.map(cat => {
-          const active = state.quickTaskCat === cat.id;
+          const active = activeQuickCat === cat.id;
           return `<button type="button" onclick="state.quickTaskCat='${cat.id}'; renderTasksTab();" style="${active ? `background:${cat.color};color:#FFF;` : `background:${cat.softBg};color:${cat.text};`}" class="px-2.5 py-1 rounded-full text-[11px] font-semibold shrink-0">${cat.short}</button>`;
         }).join('');
 
-      const unscheduledAll = state.tasks.filter(t => !t.isCompleted && getTaskBlockIds(t).length === 0);
-      const scheduledAll = state.tasks.filter(t => !t.isCompleted && getTaskBlockIds(t).length > 0);
+      if (state.taskFilter !== 'pending' && state.taskFilter !== 'completed') {
+        state.taskFilter = 'pending';
+      }
+
+      const pendingAll = state.tasks.filter(t => !t.isCompleted);
       const completedAll = state.tasks.filter(t => t.isCompleted);
 
       const badge = document.getElementById('nav-tasks-badge');
-      badge.textContent = unscheduledAll.length;
-      badge.classList.toggle('hidden', unscheduledAll.length === 0);
+      badge.textContent = pendingAll.length;
+      badge.classList.toggle('hidden', pendingAll.length === 0);
 
-      const counts = { unscheduled: unscheduledAll.length, scheduled: scheduledAll.length, completed: completedAll.length };
-      ['unscheduled', 'scheduled', 'completed'].forEach(f => {
+      const counts = { pending: pendingAll.length, completed: completedAll.length };
+      ['pending', 'completed'].forEach(f => {
         const btn = document.getElementById(`task-filter-${f}`);
+        if (!btn) return;
         const label = f.charAt(0).toUpperCase() + f.slice(1);
         btn.textContent = `${label} (${counts[f]})`;
         btn.className = state.taskFilter === f
@@ -4096,7 +4566,7 @@
           : 'py-1.5 rounded-[7px] text-[12px] font-semibold text-slate-600 transition';
       });
 
-      let list = state.taskFilter === 'unscheduled' ? [...unscheduledAll] : state.taskFilter === 'scheduled' ? [...scheduledAll] : [...completedAll];
+      let list = state.taskFilter === 'pending' ? [...pendingAll] : [...completedAll];
 
       const q = (state.taskSearch || '').trim().toLowerCase();
       if (q) {
@@ -4158,7 +4628,7 @@
               <div class="flex items-center gap-3 mt-2.5">
                 ${!t.isCompleted ? `
                   <button type="button" onclick="event.stopPropagation(); openAssignSheet('${t.id}')" class="text-[12px] font-semibold text-[#007AFF] active:opacity-60">
-                    ${primaryBlock ? 'Change Block' : 'Assign to Block'}
+                    ${linkedBlocks.length > 0 ? 'Manage Blocks' : 'Link to Blocks'}
                   </button>
                 ` : ''}
                 <button type="button" onclick="event.stopPropagation(); openTaskSheet('${t.id}')" class="text-[12px] font-semibold text-slate-500 active:opacity-60">Edit</button>
@@ -4171,11 +4641,22 @@
     }
 
     /*************************************************************************
-     * 9. INSIGHTS TAB (COMPARATIVE ANALYSIS, DONUT, DELTA & LEAK MAP)
+     * 9. INSIGHTS TAB (PLAN FOLLOW-THROUGH, EXECUTION, STACKED TREND & 24H LEAKS)
      *************************************************************************/
     function setAnalyticsTimeframe(tf) {
       state.analyticsTimeframe = tf;
       renderInsightsTab();
+    }
+
+    function navigateInsights(delta) {
+      if (state.analyticsTimeframe === 'daily') {
+        state.selectedDate = addDays(state.selectedDate, delta);
+      } else if (state.analyticsTimeframe === 'weekly') {
+        state.selectedDate = addDays(state.selectedDate, delta * 7);
+      } else {
+        state.selectedDate = addMonths(state.selectedDate, delta);
+      }
+      renderAll();
     }
 
     function computePeriodMetrics(dateRange) {
@@ -4183,10 +4664,20 @@
       const actualByCat = {};
       CATEGORY_LIST.forEach(c => { plannedByCat[c.id] = 0; actualByCat[c.id] = 0; });
 
+      const expandedAll = [];
       const expandedTimed = [];
+      let activeDays = 0;
+
       for (const iso of dateRange) {
-        const dayItems = getBlocksForDate(iso).filter(b => !b.allDay);
-        expandedTimed.push(...dayItems);
+        const dayAll = getBlocksForDate(iso);
+        const dayTimed = dayAll.filter(b => !b.allDay);
+        expandedAll.push(...dayAll);
+        expandedTimed.push(...dayTimed);
+
+        const dayActualHrs = dayTimed
+          .filter(b => b.blockType === 'actual')
+          .reduce((s, b) => s + getBlockDurationHours(b), 0);
+        if (dayActualHrs > 0) activeDays++;
       }
 
       expandedTimed.forEach(b => {
@@ -4200,24 +4691,348 @@
       const unprodActual = actualByCat.unintentional || 0;
       const score = totalActual > 0 ? Math.round(((totalActual - unprodActual) / totalActual) * 100) : null;
 
-      return { expandedTimed, plannedByCat, actualByCat, totalPlanned, totalActual, unprodActual, score };
+      // Plan Follow-Through % (symmetric overlap: penalizes both missing planned blocks and over-drifting)
+      let matchedHours = 0;
+      CATEGORY_LIST.forEach(c => {
+        matchedHours += Math.min(plannedByCat[c.id] || 0, actualByCat[c.id] || 0);
+      });
+      let followThrough = null;
+      if (totalPlanned > 0) {
+        followThrough = totalActual > 0
+          ? Math.round(((2 * matchedHours) / (totalPlanned + totalActual)) * 100)
+          : 0;
+      }
+
+      // Daily-average actual hours per active day (prevents partial week/month distortion)
+      const denom = activeDays > 0 ? activeDays : 0;
+      const dailyAvgActual = denom > 0 ? totalActual / denom : 0;
+      const dailyAvgByCat = {};
+      CATEGORY_LIST.forEach(c => {
+        dailyAvgByCat[c.id] = denom > 0 ? (actualByCat[c.id] || 0) / denom : 0;
+      });
+
+      return {
+        dateRange,
+        expandedAll,
+        expandedTimed,
+        plannedByCat,
+        actualByCat,
+        totalPlanned,
+        totalActual,
+        unprodActual,
+        score,
+        followThrough,
+        matchedHours,
+        activeDays,
+        totalDays: dateRange.length,
+        dailyAvgActual,
+        dailyAvgByCat
+      };
+    }
+
+    function renderPlanAndIntentionalityCard(metrics, timeframe) {
+      const followEl = document.getElementById('hero-follow-through');
+      const followSubEl = document.getElementById('hero-follow-sub');
+      const scoreEl = document.getElementById('hero-score');
+      const scoreSubEl = document.getElementById('hero-sub');
+      const actualEl = document.getElementById('hero-actual-hrs');
+      const plannedEl = document.getElementById('hero-planned-hrs');
+      const covPill = document.getElementById('hero-coverage-pill');
+      const covNote = document.getElementById('hero-coverage-note');
+      const alignEl = document.getElementById('plan-alignment-rows');
+
+      actualEl.textContent = `${metrics.totalActual.toFixed(1)}h`;
+      plannedEl.textContent = `${metrics.totalPlanned.toFixed(1)}h`;
+
+      // Follow-through tile
+      if (metrics.totalPlanned <= 0) {
+        followEl.textContent = '—';
+        followEl.className = 'text-[32px] font-bold tracking-tight text-slate-400 leading-none pt-0.5';
+        followSubEl.textContent = 'No planned blocks yet';
+      } else if (metrics.totalActual <= 0) {
+        followEl.textContent = '0%';
+        followEl.className = 'text-[32px] font-bold tracking-tight text-slate-400 leading-none pt-0.5';
+        followSubEl.textContent = 'Log actual blocks to score';
+      } else {
+        followEl.textContent = `${metrics.followThrough}%`;
+        followEl.className = `text-[32px] font-bold tracking-tight leading-none pt-0.5 ${
+          metrics.followThrough >= 80 ? 'text-[#1E8238]' : metrics.followThrough >= 55 ? 'text-black' : 'text-amber-600'
+        }`;
+        followSubEl.textContent = `${metrics.matchedHours.toFixed(1)}h matched plan`;
+      }
+
+      // Intentionality tile
+      if (metrics.totalActual > 0) {
+        scoreEl.textContent = `${metrics.score}%`;
+        scoreEl.className = `text-[32px] font-bold tracking-tight leading-none pt-0.5 ${
+          metrics.score >= 85 ? 'text-[#1E8238]' : metrics.score >= 70 ? 'text-black' : 'text-[#DC2626]'
+        }`;
+        scoreSubEl.textContent = metrics.unprodActual > 0
+          ? `${metrics.unprodActual.toFixed(1)}h unproductive drift`
+          : 'Zero unproductive drift';
+      } else {
+        scoreEl.textContent = '—';
+        scoreEl.className = 'text-[32px] font-bold tracking-tight text-slate-400 leading-none pt-0.5';
+        scoreSubEl.textContent = 'Log actual blocks to score';
+      }
+
+      // Coverage pill & note (flags thin logging so 1-hour days don't look like full wins)
+      if (timeframe === 'daily') {
+        if (metrics.totalActual <= 0) {
+          covPill.textContent = 'No actuals';
+          covPill.className = 'text-[10px] font-semibold px-2.5 py-1 rounded-full bg-slate-100 text-slate-500 shrink-0';
+          covNote.textContent = '';
+        } else if (metrics.totalActual < 4) {
+          covPill.textContent = 'Low coverage';
+          covPill.className = 'text-[10px] font-semibold px-2.5 py-1 rounded-full bg-amber-500/15 text-amber-700 shrink-0';
+          covNote.textContent = 'Partial day logged';
+        } else {
+          covPill.textContent = `${metrics.totalActual.toFixed(1)}h logged`;
+          covPill.className = 'text-[10px] font-semibold px-2.5 py-1 rounded-full bg-[#34C759]/15 text-[#1E8238] shrink-0';
+          covNote.textContent = metrics.totalPlanned > 0
+            ? `${Math.round((metrics.totalActual / metrics.totalPlanned) * 100)}% of plan volume`
+            : 'Tracked day';
+        }
+      } else {
+        covPill.textContent = `${metrics.activeDays}/${metrics.totalDays} active days`;
+        covPill.className = metrics.activeDays > 0
+          ? 'text-[10px] font-semibold px-2.5 py-1 rounded-full bg-[#007AFF]/10 text-[#007AFF] shrink-0'
+          : 'text-[10px] font-semibold px-2.5 py-1 rounded-full bg-slate-100 text-slate-500 shrink-0';
+        covNote.textContent = metrics.activeDays > 0
+          ? `${metrics.dailyAvgActual.toFixed(1)}h/active day`
+          : 'No active days';
+      }
+
+      // Honest Plan Alignment rows (rewards closeness to plan, not blind overages)
+      const relevantCats = CATEGORY_LIST.filter(c => (metrics.plannedByCat[c.id] || 0) > 0 || (metrics.actualByCat[c.id] || 0) > 0);
+      if (relevantCats.length === 0) {
+        alignEl.innerHTML = `<p class="text-[12px] text-slate-400">No planned or actual blocks in this period.</p>`;
+        return;
+      }
+
+      alignEl.innerHTML = relevantCats.map(cat => {
+        const p = metrics.plannedByCat[cat.id] || 0;
+        const a = metrics.actualByCat[cat.id] || 0;
+        const diff = a - p;
+        const absDiff = Math.abs(diff);
+
+        let badgeHtml = '';
+        if (cat.id === 'unintentional') {
+          if (a <= 0.04) {
+            badgeHtml = `<span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-[#34C759]/15 text-[#1E8238]">Zero drift</span>`;
+          } else {
+            badgeHtml = `<span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-[#FF3B30]/12 text-[#DC2626]">+${a.toFixed(1)}h drift</span>`;
+          }
+        } else if (p <= 0 && a > 0) {
+          badgeHtml = `<span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-slate-100 text-slate-600">Unplanned</span>`;
+        } else if (absDiff <= Math.max(0.25, p * 0.15)) {
+          badgeHtml = `<span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-[#34C759]/15 text-[#1E8238]">On plan</span>`;
+        } else if (diff < 0) {
+          badgeHtml = `<span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-amber-500/15 text-amber-700">${diff.toFixed(1)}h under</span>`;
+        } else if (cat.id === 'downtime') {
+          badgeHtml = `<span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-amber-500/15 text-amber-700">+${diff.toFixed(1)}h over</span>`;
+        } else {
+          badgeHtml = `<span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-[#007AFF]/12 text-[#007AFF]">+${diff.toFixed(1)}h extra</span>`;
+        }
+
+        return `
+          <div class="flex items-center justify-between text-[12px] gap-2">
+            <div class="flex items-center gap-2 min-w-0">
+              <span class="w-2 h-2 rounded-full shrink-0" style="background:${cat.color}"></span>
+              <span class="font-medium text-slate-700 truncate">${cat.name}</span>
+            </div>
+            <div class="flex items-center gap-2 shrink-0">
+              <span class="text-[11px] font-semibold text-black">${a.toFixed(1)}h <span class="text-slate-400 font-normal">/ ${p.toFixed(1)}h</span></span>
+              ${badgeHtml}
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function renderExecutionCard(dateRange, expandedAll) {
+      const habitsRatioEl = document.getElementById('exec-habits-ratio');
+      const habitsPctEl = document.getElementById('exec-habits-pct');
+      const habitsSubEl = document.getElementById('exec-habits-sub');
+      const tasksRatioEl = document.getElementById('exec-tasks-ratio');
+      const tasksPctEl = document.getElementById('exec-tasks-pct');
+      const tasksSubEl = document.getElementById('exec-tasks-sub');
+      const habitsListEl = document.getElementById('exec-habits-list');
+      const openTasksWrap = document.getElementById('exec-tasks-open-wrap');
+      const openTasksList = document.getElementById('exec-tasks-open-list');
+
+      // 1. Category Habits execution (frequency-aware)
+      const blocksByDate = {};
+      for (const iso of dateRange) blocksByDate[iso] = [];
+      expandedAll.forEach(b => {
+        if (blocksByDate[b.instanceDate]) blocksByDate[b.instanceDate].push(b);
+      });
+
+      let totalHabitOpps = 0;
+      let totalHabitDone = 0;
+      const habitStats = (state.habits || []).map(h => {
+        const freq = h.frequency || 'every_block';
+        let opps = 0;
+        let done = 0;
+
+        if (freq === 'every_block') {
+          for (const iso of dateRange) {
+            const catBlocks = (blocksByDate[iso] || []).filter(b => b.category === h.category);
+            if (catBlocks.length === 0) continue;
+            const actuals = catBlocks.filter(b => b.blockType === 'actual');
+            const evalBlocks = actuals.length > 0 ? actuals : catBlocks;
+            evalBlocks.forEach(b => {
+              opps++;
+              if (getHabitStatusForBlock(h, b.masterId, iso).directDone) done++;
+            });
+          }
+        } else if (freq === 'daily') {
+          for (const iso of dateRange) {
+            const catBlocks = (blocksByDate[iso] || []).filter(b => b.category === h.category);
+            if (catBlocks.length === 0) continue;
+            opps++;
+            if (getHabitCompletedDatesInRange(h, [iso]).size > 0) done++;
+          }
+        } else if (freq === 'weekly' || freq === 'custom_week') {
+          const target = freq === 'weekly' ? 1 : Math.max(1, parseInt(h.targetCount, 10) || 3);
+          const seenWeeks = new Set();
+          for (const iso of dateRange) {
+            const wk = getWeekDates(iso);
+            const wkKey = wk[0];
+            if (seenWeeks.has(wkKey)) continue;
+            seenWeeks.add(wkKey);
+            opps += target;
+            const c = getHabitCompletedDatesInRange(h, wk).size;
+            done += Math.min(c, target);
+          }
+        } else if (freq === 'monthly') {
+          const seenMonths = new Set();
+          for (const iso of dateRange) {
+            const mKey = iso.slice(0, 7);
+            if (seenMonths.has(mKey)) continue;
+            seenMonths.add(mKey);
+            opps += 1;
+            const mDates = getMonthDates(iso);
+            if (getHabitCompletedDatesInRange(h, mDates).size > 0) done += 1;
+          }
+        }
+
+        totalHabitOpps += opps;
+        totalHabitDone += done;
+        return {
+          habit: h,
+          opps,
+          done,
+          pct: opps > 0 ? Math.round((done / opps) * 100) : null
+        };
+      });
+
+      if (totalHabitOpps > 0) {
+        const hPct = Math.round((totalHabitDone / totalHabitOpps) * 100);
+        habitsRatioEl.textContent = `${totalHabitDone}/${totalHabitOpps}`;
+        habitsPctEl.textContent = `${hPct}%`;
+        habitsPctEl.className = `text-[11px] font-bold ${hPct >= 80 ? 'text-[#1E8238]' : hPct >= 50 ? 'text-[#007AFF]' : 'text-amber-600'}`;
+        habitsSubEl.textContent = `${(state.habits || []).length} tracked habit${(state.habits || []).length === 1 ? '' : 's'}`;
+      } else {
+        habitsRatioEl.textContent = '0/0';
+        habitsPctEl.textContent = '—';
+        habitsPctEl.className = 'text-[11px] font-bold text-slate-400';
+        habitsSubEl.textContent = (state.habits || []).length > 0 ? 'No matching blocks' : 'No habits added yet';
+      }
+
+      if (habitStats.length === 0) {
+        habitsListEl.innerHTML = `<p class="text-[12px] text-slate-400">Add category habits in Tasks &rarr; Habits to track consistency here.</p>`;
+      } else {
+        habitsListEl.innerHTML = habitStats.map(({ habit, opps, done, pct }) => {
+          const cat = CATEGORIES[habit.category] || CATEGORIES.lifeManagement;
+          const barW = pct !== null ? pct : 0;
+          return `
+            <div class="space-y-1">
+              <div class="flex items-center justify-between gap-2 text-[12px]">
+                <div class="flex items-center gap-1.5 min-w-0">
+                  <span class="w-2 h-2 rounded-full shrink-0" style="background:${cat.color}"></span>
+                  <span class="font-semibold text-black truncate">${escapeHTML(habit.title)}</span>
+                  <span class="text-[10px] font-semibold px-1.5 py-0.5 rounded-full shrink-0" style="background:${cat.softBg};color:${cat.text};">${cat.short}</span>
+                  <span class="text-[10px] font-medium text-slate-400 shrink-0">${escapeHTML(formatHabitFrequencyBadge(habit))}</span>
+                </div>
+                <span class="text-[11px] font-semibold shrink-0 ${pct !== null && pct >= 80 ? 'text-[#1E8238]' : 'text-slate-600'}">
+                  ${opps > 0 ? `${done}/${opps} (${pct}%)` : 'No blocks'}
+                </span>
+              </div>
+              <div class="h-1.5 bg-[#F2F2F7] rounded-full overflow-hidden">
+                <div class="h-full rounded-full transition-all" style="width:${barW}%; background:${cat.color};"></div>
+              </div>
+            </div>
+          `;
+        }).join('');
+      }
+
+      // 2. Linked Tasks execution (deduplicated across Plan & Actual blocks in the period)
+      const linkedTaskMap = new Map();
+      expandedAll.forEach(b => {
+        state.tasks.forEach(t => {
+          if (isTaskVisibleOnBlockInstance(t, b, b.instanceDate)) {
+            linkedTaskMap.set(t.id, t);
+          }
+        });
+      });
+      const linkedTasks = [...linkedTaskMap.values()];
+      const doneTasks = linkedTasks.filter(t => t.isCompleted);
+      const openTasks = linkedTasks.filter(t => !t.isCompleted);
+
+      if (linkedTasks.length > 0) {
+        const tPct = Math.round((doneTasks.length / linkedTasks.length) * 100);
+        tasksRatioEl.textContent = `${doneTasks.length}/${linkedTasks.length}`;
+        tasksPctEl.textContent = `${tPct}%`;
+        tasksPctEl.className = `text-[11px] font-bold ${tPct >= 80 ? 'text-[#1E8238]' : tPct >= 50 ? 'text-[#007AFF]' : 'text-amber-600'}`;
+        tasksSubEl.textContent = openTasks.length > 0
+          ? `${openTasks.length} remaining`
+          : 'All linked tasks done';
+      } else {
+        tasksRatioEl.textContent = '0/0';
+        tasksPctEl.textContent = '—';
+        tasksPctEl.className = 'text-[11px] font-bold text-slate-400';
+        tasksSubEl.textContent = 'Link tasks to blocks';
+      }
+
+      if (openTasks.length > 0) {
+        openTasksWrap.classList.remove('hidden');
+        openTasksList.innerHTML = openTasks.slice(0, 4).map(t => {
+          const cat = t.defaultCategory ? CATEGORIES[t.defaultCategory] : null;
+          return `
+            <div class="flex items-center justify-between gap-2 px-2.5 py-2 rounded-xl bg-[#F2F2F7]">
+              <label class="flex items-center gap-2 flex-1 min-w-0 cursor-pointer">
+                <input type="checkbox" onchange="toggleTaskDone('${t.id}')" class="w-4 h-4 rounded-full accent-[#007AFF] shrink-0" />
+                <span class="text-[12px] font-medium text-black truncate">${escapeHTML(t.title)}</span>
+              </label>
+              ${cat ? `<span class="text-[10px] font-semibold px-1.5 py-0.5 rounded-full shrink-0" style="background:${cat.softBg};color:${cat.text};">${cat.short}</span>` : ''}
+            </div>
+          `;
+        }).join('') + (openTasks.length > 4 ? `<div class="text-[11px] text-slate-400 px-1">+${openTasks.length - 4} more in Tasks</div>` : '');
+      } else {
+        openTasksWrap.classList.add('hidden');
+        openTasksList.innerHTML = '';
+      }
     }
 
     function renderComparativeAnalysis(timeframe, selectedDate, currentMetrics) {
       const titleEl = document.getElementById('comp-title');
       const subEl = document.getElementById('comp-subtitle');
       const badgeEl = document.getElementById('comp-sample-badge');
-      const kpisEl = document.getElementById('comp-kpis');
+      const legendEl = document.getElementById('comp-stack-legend');
       const chartTitleEl = document.getElementById('comp-chart-title');
+      const baselineLabelEl = document.getElementById('comp-baseline-label');
       const chartEl = document.getElementById('comp-trend-chart');
+      const unitLabelEl = document.getElementById('comp-unit-label');
       const catDeltasEl = document.getElementById('comp-cat-deltas');
-      if (!kpisEl || !chartEl) return;
+      if (!chartEl) return;
 
       const buckets = [];
       let periodUnit = 'day';
       let windowLabel = 'Last 30 Days';
+      const isDaily = timeframe === 'daily';
 
-      if (timeframe === 'daily') {
+      if (isDaily) {
         periodUnit = 'day';
         windowLabel = 'Last 30 Days';
         for (let i = 29; i >= 0; i--) {
@@ -4261,98 +5076,84 @@
         }
       }
 
-      const activeBuckets = buckets.filter(b => b.metrics.totalActual > 0);
-      const activeCount = activeBuckets.length;
+      // Exclude the currently selected period from its own baseline average
+      const priorActive = buckets.filter(b => !b.isSelected && b.metrics.activeDays > 0);
+      const priorCount = priorActive.length;
+      const unitSuffix = isDaily ? 'h' : 'h/d';
 
-      titleEl.textContent = `Comparative Analysis`;
-      subEl.textContent = `Selected ${periodUnit} vs. ${windowLabel} avg`;
-      badgeEl.textContent = `${activeCount}/${buckets.length} active ${periodUnit}s`;
-      chartTitleEl.textContent = `${windowLabel} Actual Hours Trend`;
+      titleEl.textContent = 'Balance Trend';
+      subEl.textContent = isDaily
+        ? `Selected day vs. prior ${windowLabel.toLowerCase()} avg`
+        : `Daily avg (${currentMetrics.activeDays} active d) vs. prior ${windowLabel.toLowerCase()}`;
+      badgeEl.textContent = `${priorCount} prior active ${periodUnit}${priorCount === 1 ? '' : 's'}`;
+      chartTitleEl.textContent = isDaily
+        ? `${windowLabel} Category Mix (hrs)`
+        : `${windowLabel} Category Mix (hrs / active day)`;
+      unitLabelEl.textContent = isDaily ? 'hrs' : 'hrs/day';
 
-      // Calculate baseline averages across active periods in window
-      const avgActual = activeCount > 0 ? activeBuckets.reduce((s, b) => s + b.metrics.totalActual, 0) / activeCount : 0;
-      const avgScore = activeCount > 0 ? Math.round(activeBuckets.reduce((s, b) => s + (b.metrics.score ?? 0), 0) / activeCount) : null;
-      const avgByCat = {};
+      // Baseline averages (pace-adjusted: dailyAvgActual & dailyAvgByCat across prior active periods)
+      const baselineTotal = priorCount > 0
+        ? priorActive.reduce((s, b) => s + b.metrics.dailyAvgActual, 0) / priorCount
+        : 0;
+      const baselineByCat = {};
       CATEGORY_LIST.forEach(c => {
-        avgByCat[c.id] = activeCount > 0
-          ? activeBuckets.reduce((s, b) => s + (b.metrics.actualByCat[c.id] || 0), 0) / activeCount
+        baselineByCat[c.id] = priorCount > 0
+          ? priorActive.reduce((s, b) => s + (b.metrics.dailyAvgByCat[c.id] || 0), 0) / priorCount
           : 0;
       });
 
-      const formatDeltaPill = (diff, unit, invertGood = false) => {
-        if (diff === null || Math.abs(diff) < 0.05) {
-          return `<span class="text-[10px] font-bold px-1.5 py-0.5 rounded-full bg-slate-200/70 text-slate-500">0${unit}</span>`;
-        }
-        const isGood = invertGood ? diff < 0 : diff > 0;
-        const sign = diff > 0 ? '+' : '';
-        const valStr = unit === '%' ? Math.round(diff) : diff.toFixed(1);
-        return `<span class="text-[10px] font-bold px-1.5 py-0.5 rounded-full ${isGood ? 'bg-[#34C759]/15 text-[#1E8238]' : 'bg-[#FF3B30]/12 text-[#DC2626]'}">${sign}${valStr}${unit}</span>`;
-      };
+      baselineLabelEl.textContent = priorCount > 0
+        ? `Baseline: ${baselineTotal.toFixed(1)}${unitSuffix}`
+        : 'No prior baseline';
 
-      const scoreDiff = (currentMetrics.score !== null && avgScore !== null) ? currentMetrics.score - avgScore : null;
-      const actualDiff = activeCount > 0 ? currentMetrics.totalActual - avgActual : null;
-      const prodDiff = activeCount > 0 ? (currentMetrics.actualByCat.lifeManagement || 0) - (avgByCat.lifeManagement || 0) : null;
-      const unprodDiff = activeCount > 0 ? (currentMetrics.unprodActual || 0) - (avgByCat.unintentional || 0) : null;
+      // Category legend
+      const stackOrder = ['lifeManagement', 'reflection', 'relationships', 'downtime', 'general', 'unintentional'];
+      legendEl.innerHTML = stackOrder.map(id => {
+        const cat = CATEGORIES[id];
+        return `<span class="flex items-center gap-1"><span class="w-2 h-2 rounded-sm shrink-0" style="background:${cat.color}"></span>${cat.short}</span>`;
+      }).join('');
 
-      kpisEl.innerHTML = `
-        <div class="p-2.5 rounded-xl bg-[#F2F2F7] space-y-1">
-          <div class="flex items-center justify-between gap-1">
-            <span class="text-[10px] font-semibold uppercase text-slate-500">Intentionality</span>
-            ${formatDeltaPill(scoreDiff, '%', false)}
-          </div>
-          <div class="text-[17px] font-bold text-black">${currentMetrics.score !== null ? `${currentMetrics.score}%` : '—'}</div>
-          <div class="text-[10px] text-slate-500">Avg: ${avgScore !== null ? `${avgScore}%` : '—'}</div>
-        </div>
-
-        <div class="p-2.5 rounded-xl bg-[#F2F2F7] space-y-1">
-          <div class="flex items-center justify-between gap-1">
-            <span class="text-[10px] font-semibold uppercase text-slate-500">Tracked Time</span>
-            ${formatDeltaPill(actualDiff, 'h', false)}
-          </div>
-          <div class="text-[17px] font-bold text-black">${currentMetrics.totalActual.toFixed(1)}h</div>
-          <div class="text-[10px] text-slate-500">Avg: ${avgActual.toFixed(1)}h</div>
-        </div>
-
-        <div class="p-2.5 rounded-xl bg-[#F2F2F7] space-y-1">
-          <div class="flex items-center justify-between gap-1">
-            <span class="text-[10px] font-semibold uppercase text-slate-500">Productivity</span>
-            ${formatDeltaPill(prodDiff, 'h', false)}
-          </div>
-          <div class="text-[17px] font-bold text-[#1D4ED8]">${(currentMetrics.actualByCat.lifeManagement || 0).toFixed(1)}h</div>
-          <div class="text-[10px] text-slate-500">Avg: ${(avgByCat.lifeManagement || 0).toFixed(1)}h</div>
-        </div>
-
-        <div class="p-2.5 rounded-xl bg-[#F2F2F7] space-y-1">
-          <div class="flex items-center justify-between gap-1">
-            <span class="text-[10px] font-semibold uppercase text-slate-500">Unproductive</span>
-            ${formatDeltaPill(unprodDiff, 'h', true)}
-          </div>
-          <div class="text-[17px] font-bold text-[#B91C1C]">${currentMetrics.unprodActual.toFixed(1)}h</div>
-          <div class="text-[10px] text-slate-500">Avg: ${(avgByCat.unintentional || 0).toFixed(1)}h</div>
-        </div>
-      `;
-
-      // Render Bar Trend Chart
-      const maxVal = Math.max(1, ...buckets.map(b => b.metrics.totalActual));
-      const avgLineBottomPct = Math.min(100, Math.round((avgActual / maxVal) * 100));
+      // Render Stacked Category Bar Chart
+      const maxVal = Math.max(1, ...buckets.map(b => b.metrics.dailyAvgActual));
+      const avgLineBottomPct = Math.min(100, Math.round((baselineTotal / maxVal) * 100));
       const gapClass = buckets.length > 15 ? 'gap-[2px]' : 'gap-1.5';
 
       chartEl.innerHTML = `
-        <div class="relative h-[88px] flex items-end ${gapClass} pt-2">
-          ${avgActual > 0 ? `
-            <div style="bottom:${avgLineBottomPct}%;" class="absolute left-0 right-0 border-t border-dashed border-[#007AFF]/45 pointer-events-none z-10"></div>
+        <div class="relative h-[108px] flex items-end ${gapClass} pt-2">
+          ${baselineTotal > 0 ? `
+            <div style="bottom:${avgLineBottomPct}%;" class="absolute left-0 right-0 border-t border-dashed border-[#007AFF]/50 pointer-events-none z-10"></div>
           ` : ''}
           ${buckets.map(b => {
-            const hrs = b.metrics.totalActual;
-            const hPct = hrs > 0 ? Math.max(8, Math.round((hrs / maxVal) * 100)) : 4;
-            const barColor = b.isSelected
-              ? '#007AFF'
-              : hrs > 0
-                ? (b.metrics.score !== null && b.metrics.score < 70 ? '#FCA5A5' : '#CBD5E1')
-                : '#E5E7EB';
+            const val = b.metrics.dailyAvgActual;
+            const totalPct = val > 0 ? Math.max(8, Math.round((val / maxVal) * 100)) : 3;
+            const ringCls = b.isSelected ? 'ring-[1.5px] ring-[#007AFF] ring-offset-1' : '';
+
+            if (val <= 0) {
+              return `
+                <div class="flex-1 h-full flex flex-col justify-end items-center min-w-0" title="${escapeHTML(b.label)}: 0.0${unitSuffix}">
+                  <div style="height:3%;" class="w-full rounded-t-[3px] bg-slate-200/80 ${ringCls}"></div>
+                </div>
+              `;
+            }
+
+            // Stack segments bottom-to-top using flex-col-reverse
+            const segs = stackOrder.map(cid => {
+              const cVal = b.metrics.dailyAvgByCat[cid] || 0;
+              if (cVal <= 0) return '';
+              const segPct = (cVal / val) * 100;
+              return `<div style="height:${segPct.toFixed(2)}%; background:${CATEGORIES[cid].color};" class="w-full"></div>`;
+            }).join('');
+
+            const tooltipParts = stackOrder
+              .filter(cid => (b.metrics.dailyAvgByCat[cid] || 0) > 0)
+              .map(cid => `${CATEGORIES[cid].short}: ${b.metrics.dailyAvgByCat[cid].toFixed(1)}${unitSuffix}`)
+              .join(' · ');
+
             return `
-              <div class="flex-1 h-full flex flex-col justify-end items-center min-w-0" title="${escapeHTML(b.label)}: ${hrs.toFixed(1)}h">
-                <div style="height:${hPct}%; background:${barColor};" class="w-full rounded-t-[3px] transition-all"></div>
+              <div class="flex-1 h-full flex flex-col justify-end items-center min-w-0" title="${escapeHTML(b.label)} (${val.toFixed(1)}${unitSuffix}) — ${escapeHTML(tooltipParts)}">
+                <div style="height:${totalPct}%;" class="w-full rounded-t-[3px] overflow-hidden flex flex-col-reverse ${ringCls} ${b.isSelected ? 'opacity-100' : 'opacity-85'}">
+                  ${segs}
+                </div>
               </div>
             `;
           }).join('')}
@@ -4360,16 +5161,33 @@
         <div class="flex items-center justify-between mt-1.5 text-[9px] font-semibold text-slate-400">
           ${buckets.length <= 12
             ? buckets.map(b => `<span class="flex-1 text-center truncate ${b.isSelected ? 'text-[#007AFF] font-bold' : ''}">${escapeHTML(b.shortLabel)}</span>`).join('')
-            : `<span>${escapeHTML(buckets[0].label)}</span><span>Avg: ${avgActual.toFixed(1)}h</span><span class="text-[#007AFF] font-bold">${escapeHTML(buckets[buckets.length - 1].label)}</span>`
+            : `<span>${escapeHTML(buckets[0].label)}</span><span>Prior avg: ${baselineTotal.toFixed(1)}${unitSuffix}</span><span class="text-[#007AFF] font-bold">${escapeHTML(buckets[buckets.length - 1].label)}</span>`
           }
         </div>
       `;
 
-      // Category vs Baseline Average rows
-      catDeltasEl.innerHTML = CATEGORY_LIST.map(cat => {
-        const cur = currentMetrics.actualByCat[cat.id] || 0;
-        const avg = avgByCat[cat.id] || 0;
-        const diff = activeCount > 0 ? cur - avg : null;
+      // Category vs. Prior Baseline Daily Avg rows
+      const formatDeltaPill = (diff, catId) => {
+        if (diff === null || Math.abs(diff) < 0.05) {
+          return `<span class="text-[10px] font-bold px-1.5 py-0.5 rounded-full bg-slate-200/70 text-slate-500">0.0</span>`;
+        }
+        const sign = diff > 0 ? '+' : '';
+        let cls = 'bg-slate-200/70 text-slate-600';
+        if (catId === 'unintentional') {
+          cls = diff < 0 ? 'bg-[#34C759]/15 text-[#1E8238]' : 'bg-[#FF3B30]/12 text-[#DC2626]';
+        } else if (catId === 'downtime') {
+          cls = diff > 0 ? 'bg-slate-200/80 text-slate-700' : 'bg-slate-100 text-slate-500';
+        } else {
+          cls = diff > 0 ? 'bg-[#34C759]/15 text-[#1E8238]' : 'bg-amber-500/15 text-amber-700';
+        }
+        return `<span class="text-[10px] font-bold px-1.5 py-0.5 rounded-full ${cls}">${sign}${diff.toFixed(1)}</span>`;
+      };
+
+      catDeltasEl.innerHTML = stackOrder.map(cid => {
+        const cat = CATEGORIES[cid];
+        const cur = currentMetrics.dailyAvgByCat[cid] || 0;
+        const avg = baselineByCat[cid] || 0;
+        const diff = priorCount > 0 ? cur - avg : null;
         return `
           <div class="flex items-center justify-between text-[12px] gap-2">
             <div class="flex items-center gap-2 min-w-0">
@@ -4377,10 +5195,110 @@
               <span class="font-medium text-slate-700 truncate">${cat.name}</span>
             </div>
             <div class="flex items-center gap-2 shrink-0">
-              <span class="font-semibold text-black">${cur.toFixed(1)}h</span>
-              <span class="text-[11px] text-slate-400">vs ${avg.toFixed(1)}h</span>
-              ${formatDeltaPill(diff, 'h', cat.id === 'unintentional')}
+              <span class="font-semibold text-black">${cur.toFixed(1)}${unitSuffix}</span>
+              <span class="text-[11px] text-slate-400">vs ${avg.toFixed(1)}</span>
+              ${formatDeltaPill(diff, cid)}
             </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function renderLeakMapAndTriggers(expandedTimed) {
+      const hourMins = {};
+      for (let h = 0; h < 24; h++) hourMins[h] = 0;
+
+      const driftBlocks = expandedTimed.filter(b => b.blockType === 'actual' && b.category === 'unintentional');
+      let totalDriftMins = 0;
+
+      driftBlocks.forEach(b => {
+        const s = timeToMinutes(b.startTime);
+        const e = timeToMinutes(b.endTime);
+        totalDriftMins += Math.max(0, e - s);
+        for (let h = 0; h < 24; h++) {
+          hourMins[h] += Math.max(0, Math.min(e, (h + 1) * 60) - Math.max(s, h * 60));
+        }
+      });
+
+      const maxM = Math.max(...Object.values(hourMins), 0);
+      const peakH = maxM > 0 ? Object.keys(hourMins).find(h => hourMins[h] === maxM) : null;
+      const peakPill = document.getElementById('leak-peak-pill');
+      const totalLabel = document.getElementById('leak-total-label');
+
+      totalLabel.textContent = `${(totalDriftMins / 60).toFixed(1)}h total`;
+
+      if (peakH !== null) {
+        peakPill.textContent = `Peak: ${formatHourLabel(Number(peakH))} (${Math.round(maxM)}m)`;
+        peakPill.className = 'text-[11px] font-semibold px-2.5 py-1 rounded-full bg-[#FF3B30]/12 text-[#FF3B30] shrink-0';
+      } else {
+        peakPill.textContent = 'Zero drift';
+        peakPill.className = 'text-[11px] font-semibold px-2.5 py-1 rounded-full bg-[#34C759]/12 text-[#1E8238] shrink-0';
+      }
+
+      // Full 24-hour heatmap grid (12 AM – 11 PM, 6 columns x 4 rows)
+      document.getElementById('leak-heatmap-strip').innerHTML = Array.from({ length: 24 }, (_, h) => {
+        const m = hourMins[h];
+        const intensity = maxM > 0 ? m / maxM : 0;
+        const isLateNight = h < 6;
+        const bg = m > 0
+          ? `rgba(239, 68, 68, ${(0.18 + intensity * 0.82).toFixed(2)})`
+          : (isLateNight ? '#ECEEF3' : '#F2F2F7');
+        const txt = m > 0 && intensity > 0.5 ? 'text-white' : m > 0 ? 'text-[#B91C1C]' : 'text-slate-400';
+
+        return `
+          <div style="background:${bg}" class="rounded-xl py-1.5 px-1 text-center flex flex-col items-center justify-center">
+            <span class="text-[10px] font-bold ${txt}">${formatShortHour(h)}</span>
+            <span class="text-[10px] font-medium ${txt} opacity-90">${m > 0 ? `${Math.round(m)}m` : '–'}</span>
+          </div>
+        `;
+      }).join('');
+
+      // Top Drift Triggers grouped by title + surfaced notes
+      const triggersEl = document.getElementById('leak-triggers-list');
+      if (driftBlocks.length === 0) {
+        triggersEl.innerHTML = `<p class="text-[12px] text-slate-400">No unproductive drift logged in this period.</p>`;
+        return;
+      }
+
+      const grouped = {};
+      driftBlocks.forEach(b => {
+        const rawTitle = (b.title || 'Untitled Drift').trim();
+        const key = rawTitle.toLowerCase();
+        if (!grouped[key]) {
+          grouped[key] = { title: rawTitle, mins: 0, count: 0, notes: [] };
+        }
+        grouped[key].mins += Math.max(0, timeToMinutes(b.endTime) - timeToMinutes(b.startTime));
+        grouped[key].count += 1;
+        const note = (b.notes || '').trim();
+        if (note && !grouped[key].notes.includes(note)) {
+          grouped[key].notes.push(note);
+        }
+      });
+
+      const ranked = Object.values(grouped).sort((a, b) => b.mins - a.mins).slice(0, 5);
+      triggersEl.innerHTML = ranked.map(item => {
+        const sharePct = totalDriftMins > 0 ? Math.round((item.mins / totalDriftMins) * 100) : 0;
+        const durStr = item.mins >= 60 ? `${(item.mins / 60).toFixed(1)}h` : `${Math.round(item.mins)}m`;
+        const notesHtml = item.notes.slice(0, 2).map(n =>
+          `<div class="text-[11px] text-slate-500 italic truncate">&ldquo;${escapeHTML(n)}&rdquo;</div>`
+        ).join('');
+
+        return `
+          <div class="p-2.5 rounded-xl bg-[#FEF2F2]/70 border border-[#EF4444]/15 space-y-1.5">
+            <div class="flex items-center justify-between gap-2 text-[12px]">
+              <div class="flex items-center gap-1.5 min-w-0">
+                <span class="font-semibold text-[#991B1B] truncate">${escapeHTML(item.title)}</span>
+                <span class="text-[10px] font-bold px-1.5 py-0.5 rounded-full bg-white/80 text-[#B91C1C] shrink-0">${item.count}x</span>
+              </div>
+              <div class="flex items-center gap-1.5 shrink-0">
+                <span class="font-bold text-[#B91C1C]">${durStr}</span>
+                <span class="text-[10px] font-semibold text-slate-500">${sharePct}%</span>
+              </div>
+            </div>
+            <div class="h-1.5 bg-white/80 rounded-full overflow-hidden">
+              <div class="h-full bg-[#EF4444] rounded-full" style="width:${sharePct}%"></div>
+            </div>
+            ${notesHtml}
           </div>
         `;
       }).join('');
@@ -4394,159 +5312,49 @@
           : 'py-1.5 rounded-[7px] text-[12px] font-semibold text-slate-600 transition-all';
       });
 
+      const todayISO = getTodayISO();
       const sel = parseDateISO(state.selectedDate);
       let dateRange = [];
-      let label = '';
+      let headerLabel = '';
 
       if (state.analyticsTimeframe === 'daily') {
         dateRange = [state.selectedDate];
-        label = sel.toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric' });
+        const formatted = sel.toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
+        headerLabel = state.selectedDate === todayISO
+          ? `Today, ${formatted}`
+          : sel.toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' });
       } else if (state.analyticsTimeframe === 'weekly') {
         dateRange = getWeekDates(state.selectedDate);
-        label = 'This Week (Mon – Sun)';
+        const s = parseDateISO(dateRange[0]);
+        const e = parseDateISO(dateRange[6]);
+        const sStr = s.toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
+        const eStr = e.toLocaleDateString('en-US', { month: s.getMonth() === e.getMonth() ? undefined : 'short', day: 'numeric' });
+        headerLabel = `${sStr} – ${eStr}`;
       } else {
         dateRange = getMonthDates(state.selectedDate);
-        label = sel.toLocaleDateString('en-US', { month: 'long', year: 'numeric' });
+        headerLabel = sel.toLocaleDateString('en-US', { month: 'long', year: 'numeric' });
       }
 
-      document.getElementById('insights-range-label').textContent = label;
+      const dateDispEl = document.getElementById('insights-date-display');
+      const datePickEl = document.getElementById('insights-date-picker');
+      const todayPillEl = document.getElementById('btn-insights-today');
+      if (dateDispEl) dateDispEl.textContent = headerLabel;
+      if (datePickEl) datePickEl.value = state.selectedDate;
+      if (todayPillEl) todayPillEl.classList.toggle('opacity-40', state.selectedDate === todayISO);
 
       const currentMetrics = computePeriodMetrics(dateRange);
-      const { expandedTimed, plannedByCat, actualByCat, totalPlanned, totalActual, unprodActual: unintActual } = currentMetrics;
 
-      document.getElementById('hero-actual-hrs').textContent = `${totalActual.toFixed(1)}h`;
-      document.getElementById('hero-planned-hrs').textContent = `${totalPlanned.toFixed(1)}h`;
-      if (totalActual > 0) {
-        const score = Math.round(((totalActual - unintActual) / totalActual) * 100);
-        document.getElementById('hero-score').textContent = `${score}%`;
-        document.getElementById('hero-sub').textContent = `${unintActual.toFixed(1)}h unproductive drift`;
-      } else {
-        document.getElementById('hero-score').textContent = '—';
-        document.getElementById('hero-sub').textContent = 'Log actual blocks to score';
-      }
+      // 1. Plan Follow-Through % + Intentionality %
+      renderPlanAndIntentionalityCard(currentMetrics, state.analyticsTimeframe);
 
-      // Render Comparative Analysis (30-day / 3-month / 1-year)
+      // 2. Habits & Tasks Execution Card
+      renderExecutionCard(dateRange, currentMetrics.expandedAll);
+
+      // 3. Stacked Category Trend Chart (Pace-Adjusted Comparative)
       renderComparativeAnalysis(state.analyticsTimeframe, state.selectedDate, currentMetrics);
 
-      // 1. SVG Donut Chart
-      document.getElementById('donut-total-label').textContent = `${totalActual.toFixed(1)}h`;
-      const svg = document.getElementById('svg-donut');
-      const r = 60, cx = 80, cy = 80, circumference = 2 * Math.PI * r;
-
-      if (totalActual <= 0) {
-        svg.innerHTML = `<circle cx="${cx}" cy="${cy}" r="${r}" fill="none" stroke="#E5E5EA" stroke-width="20" />`;
-      } else {
-        let offset = 0;
-        svg.innerHTML = CATEGORY_LIST.map(cat => {
-          const val = actualByCat[cat.id];
-          if (val <= 0) return '';
-          const frac = val / totalActual;
-          const dash = Math.max(0, frac * circumference - 2);
-          const circle = `<circle cx="${cx}" cy="${cy}" r="${r}" fill="none" stroke="${cat.color}" stroke-width="20" stroke-dasharray="${dash} ${circumference}" stroke-dashoffset="${-offset}" stroke-linecap="butt" />`;
-          offset += frac * circumference;
-          return circle;
-        }).join('');
-      }
-
-      document.getElementById('donut-legend').innerHTML = CATEGORY_LIST.map(cat => {
-        const hrs = actualByCat[cat.id];
-        const pct = totalActual > 0 ? Math.round((hrs / totalActual) * 100) : 0;
-        return `
-          <div class="flex items-center justify-between text-[13px]">
-            <div class="flex items-center gap-2 min-w-0">
-              <span class="w-2.5 h-2.5 rounded-full shrink-0" style="background:${cat.color}"></span>
-              <span class="font-medium text-slate-700 truncate">${cat.name}</span>
-            </div>
-            <div class="flex items-center gap-2 shrink-0">
-              <span class="font-semibold text-black">${hrs.toFixed(1)}h</span>
-              <span class="w-8 text-right text-slate-400 text-[12px]">${pct}%</span>
-            </div>
-          </div>
-        `;
-      }).join('');
-
-      // 2. Planned vs Actual Horizontal Delta Bars
-      const maxBarVal = Math.max(1, ...CATEGORY_LIST.map(c => Math.max(plannedByCat[c.id], actualByCat[c.id])));
-      document.getElementById('delta-bars-container').innerHTML = CATEGORY_LIST.map(cat => {
-        const p = plannedByCat[cat.id];
-        const a = actualByCat[cat.id];
-        const delta = a - p;
-        const sign = delta > 0 ? '+' : '';
-        const pPct = (p / maxBarVal) * 100;
-        const aPct = (a / maxBarVal) * 100;
-
-        let deltaColor = 'text-slate-400';
-        if (Math.abs(delta) >= 0.05) {
-          deltaColor = cat.id === 'unintentional'
-            ? (delta > 0 ? 'text-[#FF3B30]' : 'text-[#34C759]')
-            : (delta > 0 ? 'text-[#34C759]' : 'text-amber-600');
-        }
-
-        return `
-          <div class="space-y-1">
-            <div class="flex items-center justify-between text-[12px]">
-              <span class="font-semibold text-black">${cat.name}</span>
-              <span class="font-bold ${deltaColor}">${Math.abs(delta) < 0.05 ? '0.0h' : `${sign}${delta.toFixed(1)}h`}</span>
-            </div>
-            <div class="space-y-1">
-              <div class="flex items-center gap-2">
-                <div class="flex-1 h-2 bg-[#F2F2F7] rounded-full overflow-hidden">
-                  <div class="h-full bg-slate-300 rounded-full" style="width:${pPct}%"></div>
-                </div>
-                <span class="w-9 text-right text-[11px] text-slate-400">${p.toFixed(1)}h</span>
-              </div>
-              <div class="flex items-center gap-2">
-                <div class="flex-1 h-2 bg-[#F2F2F7] rounded-full overflow-hidden">
-                  <div class="h-full rounded-full" style="width:${aPct}%; background:${cat.color}"></div>
-                </div>
-                <span class="w-9 text-right text-[11px] font-semibold text-black">${a.toFixed(1)}h</span>
-              </div>
-            </div>
-          </div>
-        `;
-      }).join('');
-
-      // 3. Unproductive Leak Map (6 AM – 11 PM)
-      const LEAK_START_HOUR = 6;
-      const LEAK_END_HOUR = 24;
-      const hourMins = {};
-      for (let h = LEAK_START_HOUR; h < LEAK_END_HOUR; h++) hourMins[h] = 0;
-
-      expandedTimed
-        .filter(b => b.blockType === 'actual' && b.category === 'unintentional')
-        .forEach(b => {
-          const s = timeToMinutes(b.startTime);
-          const e = timeToMinutes(b.endTime);
-          for (let h = LEAK_START_HOUR; h < LEAK_END_HOUR; h++) {
-            hourMins[h] += Math.max(0, Math.min(e, (h + 1) * 60) - Math.max(s, h * 60));
-          }
-        });
-
-      const maxM = Math.max(...Object.values(hourMins), 0);
-      const peakH = maxM > 0 ? Object.keys(hourMins).find(h => hourMins[h] === maxM) : null;
-      const peakPill = document.getElementById('leak-peak-pill');
-      if (peakH !== null) {
-        peakPill.textContent = `Peak: ${formatHourLabel(Number(peakH))} (${Math.round(maxM)}m)`;
-        peakPill.className = 'text-[11px] font-semibold px-2.5 py-1 rounded-full bg-[#FF3B30]/12 text-[#FF3B30] shrink-0';
-      } else {
-        peakPill.textContent = 'Zero drift';
-        peakPill.className = 'text-[11px] font-semibold px-2.5 py-1 rounded-full bg-[#34C759]/12 text-[#1E8238] shrink-0';
-      }
-
-      document.getElementById('leak-heatmap-strip').innerHTML = Array.from({ length: LEAK_END_HOUR - LEAK_START_HOUR }, (_, i) => {
-        const h = LEAK_START_HOUR + i;
-        const m = hourMins[h];
-        const intensity = maxM > 0 ? m / maxM : 0;
-        const bg = m > 0 ? `rgba(239, 68, 68, ${(0.18 + intensity * 0.82).toFixed(2)})` : '#F2F2F7';
-        const txt = m > 0 && intensity > 0.5 ? 'text-white' : m > 0 ? 'text-[#B91C1C]' : 'text-slate-400';
-
-        return `
-          <div style="background:${bg}" class="rounded-xl py-2 px-1 text-center flex flex-col items-center justify-center">
-            <span class="text-[10px] font-bold ${txt}">${formatHourLabel(h).replace(' ', '')}</span>
-            <span class="text-[10px] font-medium ${txt} opacity-90">${m > 0 ? `${Math.round(m)}m` : '–'}</span>
-          </div>
-        `;
-      }).join('');
+      // 4. 24-Hour Leak Map + Top Drift Triggers
+      renderLeakMapAndTriggers(currentMetrics.expandedTimed);
     }
 
     /*************************************************************************
@@ -4671,10 +5479,10 @@
     }
 
     function renderAll() {
-      const unscheduledCount = state.tasks.filter(t => !t.isCompleted && getTaskBlockIds(t).length === 0).length;
+      const pendingCount = state.tasks.filter(t => !t.isCompleted).length;
       const badge = document.getElementById('nav-tasks-badge');
-      badge.textContent = unscheduledCount;
-      badge.classList.toggle('hidden', unscheduledCount === 0);
+      badge.textContent = pendingCount;
+      badge.classList.toggle('hidden', pendingCount === 0);
 
       if (state.activeTab === 'timeline') renderTimeline();
       else if (state.activeTab === 'tasks') renderTasksTab();
