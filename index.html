@@ -1167,9 +1167,9 @@
         softBg: 'rgba(139, 92, 246, 0.12)',
         text: '#6D28D9'
       },
-      relationships: {
-        id: 'relationships',
-        name: 'Relationships',
+      Social: {
+        id: 'Social',
+        name: 'Social',
         short: 'Relations',
         color: '#EAB308',
         softBg: 'rgba(234, 179, 8, 0.16)',
@@ -1208,7 +1208,7 @@
         tagline: 'Planned action toward ambitions & life management',
         description: 'Productivity refers to a dedicated time block in which you execute on planned tasks that makes progress towards personal ambitions or overall life management.'
       },
-      relationships: {
+      Social: {
         role: 'Intentional Connection',
         tagline: 'Present, quality time with others',
         description: 'Relationship refers to any event in which you spend intentional quality time with other people.'
@@ -1226,7 +1226,7 @@
       general: {
         role: 'Everyday Logistics',
         tagline: 'Neutral routines, transit & miscellaneous events',
-        description: 'General refers to neutral everyday events and logistics—such as commuting, errands, meals, or miscellaneous appointments—that do not strictly fall under Productivity, Reflection, Relationships, Downtime, or Unproductive.'
+        description: 'General refers to neutral everyday events and logistics—such as commuting, errands, meals, or miscellaneous appointments—that do not strictly fall under Productivity, Reflection, Social, Downtime, or Unproductive.'
       },
       unintentional: {
         role: 'Use Sparingly',
@@ -1849,18 +1849,18 @@
       addB(0, 'planned', 'No-Phone Morning Challenge', 'reflection', '00:00', '23:45', { allDay: true });
       const bPlan1 = addB(0, 'planned', 'Morning Journal', 'reflection', '07:00', '07:45', { notes: 'Set top 3 intentions.', recurrence: 'daily' });
       const bPlan2 = addB(0, 'planned', 'Deep Work Sprint', 'lifeManagement', '08:30', '11:00', { notes: 'Focus mode on.', recurrence: 'weekdays' });
-      addB(0, 'planned', 'Lunch with Friend', 'relationships', '12:00', '13:15');
+      addB(0, 'planned', 'Lunch with Friend', 'Social', '12:00', '13:15');
       addB(0, 'planned', 'Admin & Gym', 'lifeManagement', '14:00', '16:30');
-      addB(0, 'planned', 'Dinner & Catch-up', 'relationships', '18:30', '20:00');
+      addB(0, 'planned', 'Dinner & Catch-up', 'Social', '18:30', '20:00');
       addB(0, 'planned', 'Evening Reading', 'downtime', '20:30', '22:00', { recurrence: 'daily' });
 
       addB(0, 'actual', 'Morning Journal', 'reflection', '07:15', '07:45');
       addB(0, 'actual', 'Morning Feed Scroll', 'unintentional', '07:45', '08:30', { notes: 'Got pulled into notifications.' });
       addB(0, 'actual', 'Deep Work Sprint', 'lifeManagement', '08:30', '10:30');
-      addB(0, 'actual', 'Lunch with Friend', 'relationships', '12:00', '13:45', { notes: 'Extended 30m — great chat.' });
+      addB(0, 'actual', 'Lunch with Friend', 'Social', '12:00', '13:45', { notes: 'Extended 30m — great chat.' });
       addB(0, 'actual', 'Admin & Errands', 'lifeManagement', '14:15', '16:00');
       addB(0, 'actual', 'Post-Work Drift', 'unintentional', '17:00', '18:00', { notes: 'Scrolled on couch instead of gym.' });
-      addB(0, 'actual', 'Dinner Together', 'relationships', '18:30', '20:00');
+      addB(0, 'actual', 'Dinner Together', 'Social', '18:30', '20:00');
       addB(0, 'actual', 'Gaming & Tea', 'downtime', '20:30', '22:00');
 
       const nowIso = new Date().toISOString();
@@ -1887,7 +1887,7 @@
           notes: '', subtasks: [], createdAt: nowIso
         },
         {
-          id: generateId('tsk'), title: 'Book weekend dinner table', defaultCategory: 'relationships',
+          id: generateId('tsk'), title: 'Book weekend dinner table', defaultCategory: 'Social',
           isCompleted: false, assignedBlockIds: [], assignedBlockId: null, priority: 'medium', dueDate: tomorrow,
           notes: 'Check patio seating availability.', subtasks: [], createdAt: nowIso
         },
@@ -5107,7 +5107,7 @@
         : 'No prior baseline';
 
       // Category legend
-      const stackOrder = ['lifeManagement', 'reflection', 'relationships', 'downtime', 'general', 'unintentional'];
+      const stackOrder = ['lifeManagement', 'reflection', 'Social', 'downtime', 'general', 'unintentional'];
       legendEl.innerHTML = stackOrder.map(id => {
         const cat = CATEGORIES[id];
         return `<span class="flex items-center gap-1"><span class="w-2 h-2 rounded-sm shrink-0" style="background:${cat.color}"></span>${cat.short}</span>`;
